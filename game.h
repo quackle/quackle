@@ -652,6 +652,10 @@ public:
 	// all positions this player has been in
 	PositionList positionsFacedBy(int playerID) const;
 
+	// The last of those, or null if there is none. Reading a game calls this
+	// once per turn, so it must not copy the positions it walks past.
+	const GamePosition *lastPositionFacedBy(int playerID) const;
+
 	// the next position after the current position
 	const GamePosition &nextPosition(bool *exists = 0) const;
 

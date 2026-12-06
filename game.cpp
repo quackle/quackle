@@ -819,9 +819,9 @@ bool GamePosition::incrementTurn(const History *history)
 			nextCurrentPlayer++;
 			if (nextCurrentPlayer == m_players.end())
 				nextCurrentPlayer = m_players.begin();
-			const Quackle::PositionList positions(history->positionsFacedBy((*nextCurrentPlayer).id()));
-			if (positions.size() > 0)
-				m_tilesOnRack = positions.back().m_tilesOnRack;
+			const Quackle::GamePosition *faced = history->lastPositionFacedBy((*nextCurrentPlayer).id());
+			if (faced)
+				m_tilesOnRack = faced->m_tilesOnRack;
 			else if (m_turnNumber > 1)
 			{
 				// this can happen inside of a simming player engine
@@ -1202,6 +1202,15 @@ PositionList History::positionsFacedBy(int playerID) const
 			ret.push_back(*it);
 
 	return ret;
+}
+
+const GamePosition *History::lastPositionFacedBy(int playerID) const
+{
+	for (PositionList::const_reverse_iterator it = rbegin(); it != rend(); ++it)
+		if ((*it).playerOnTurn().id() == playerID)
+			return &*it;
+
+	return nullptr;
 }
 
 const GamePosition &History::positionAt(const HistoryLocation &location, bool *exists) const
