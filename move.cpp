@@ -25,6 +25,23 @@
 using namespace Quackle;
 using namespace std;
 
+namespace
+{
+
+// The ctype functions are undefined on a negative argument, and a UVChar is a
+// plain char in a narrow build, so a byte past 0x7F -- which a gcg's position
+// field can hold -- must not reach them as it stands.
+wint_t ctypeArgument(UVChar c)
+{
+#if QUACKLE_USE_WCHAR_FOR_USER_VISIBLE
+	return (wint_t)c;
+#else
+	return (wint_t)(unsigned char)c;
+#endif
+}
+
+}
+
 bool operator==(const Move &move1, const Move &move2)
 {
 	bool ret = false;
@@ -268,10 +285,11 @@ Move Move::createPlaceMove(UVString placeString, LetterString word)
 	bool horizontal = true;
 
 	UVString rowString, colString;
-	if (iswdigit(placeString[0]))
+	if (iswdigit(ctypeArgument(placeString[0])))
 	{
-		rowString = placeString.substr(0, iswdigit(placeString[1]) ? 2 : 1);
-		colString = placeString.substr(iswdigit(placeString[1]) ? 2 : 1);
+		const bool twoDigitRow = iswdigit(ctypeArgument(placeString[1])) != 0;
+		rowString = placeString.substr(0, twoDigitRow ? 2 : 1);
+		colString = placeString.substr(twoDigitRow ? 2 : 1);
 	}
 	else
 	{
@@ -284,7 +302,7 @@ Move Move::createPlaceMove(UVString placeString, LetterString word)
 	ss >> row;
 	--row; // zero index it
 
-	column = towupper(colString[0]) - MARK_UV('A');
+	column = towupper(ctypeArgument(colString[0])) - MARK_UV('A');
 
 	if (row < 0 || row > 9999)
 		row = 0;

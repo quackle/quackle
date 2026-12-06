@@ -18,6 +18,7 @@ PASS a play whose score outgrows an int is refused
 PASS an unused-tile bonus that is not a number is refused
 PASS a challenge bonus that is not a number stops the read
 PASS a play at a position off the board stops the read
+PASS a play at a position past ascii stops the read
 PASS a #rack naming no player is ignored
 PASS an unknown character encoding is ignored
 PASS a #player naming no number is read

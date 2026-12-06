@@ -1710,6 +1710,8 @@ void TestHarness::gcgFiles()
 		"a challenge bonus that is not a number stops the read");
 
 	gcgCheck(positionsRead(prologue + ">a: AEINRST ZZ99 RETINAS +64 64\n") == 1, "a play at a position off the board stops the read");
+	gcgCheck(positionsRead(prologue + ">a: AEINRST " + QChar(0x00e9) + "8 RETINAS +64 64\n") == 1,
+		"a play at a position past ascii stops the read");
 	gcgCheck(positionsRead(prologue + "#rackZ AB\n" + play) == 2, "a #rack naming no player is ignored");
 	gcgCheck(positionsRead(prologue + "#character-encoding not-an-encoding\n" + play) == 2, "an unknown character encoding is ignored");
 	gcgCheck(positionsRead("#playerZ a Alice\n#player2 b Bob\n" + play) == 2, "a #player naming no number is read");
