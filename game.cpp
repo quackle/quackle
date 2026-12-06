@@ -1148,7 +1148,13 @@ int GamePosition::deadwood(LetterString *tiles) const
 			continue;
 
 		addand += it.rack().score();
-		*tiles += it.rack().tiles();
+
+		// Six opponents holding full racks already outgrow a LetterString, and
+		// a gcg can name any number of players. Only the score is played with;
+		// the tiles are for the reader, so they stop at capacity.
+		const LetterString &rack = it.rack().tiles();
+		if (tiles->length() + rack.length() <= LetterString::maxSize)
+			*tiles += rack;
 	}
 
 	return addand * 2;

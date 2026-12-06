@@ -1716,6 +1716,15 @@ void TestHarness::gcgFiles()
 	gcgCheck(positionsRead(prologue + "#character-encoding not-an-encoding\n" + play) == 2, "an unknown character encoding is ignored");
 	gcgCheck(positionsRead("#playerZ a Alice\n#player2 b Bob\n" + play) == 2, "a #player naming no number is read");
 
+	// Enough players to drain the bag, so the first play ends the game and the
+	// unused tiles of every other player are gathered into one LetterString.
+	Quackle::Bag fullBag;
+	fullBag.prepareFullBag();
+	QString crowd;
+	for (int i = 1; i <= fullBag.fullBagTileCount() / QUACKLE_PARAMETERS->rackSize() + 1; ++i)
+		crowd += QString("#player%1 p%1 Player%1\n").arg(i);
+	gcgCheck(positionsRead(crowd + ">p1: AEINRST 8D RETINAS +64 64\n") == 2, "a game of more players than the bag can seat is read");
+
 	if (gcgFailures > 0)
 	{
 		UVcout << gcgFailures << " gcg file check(s) failed" << endl;

@@ -22,4 +22,5 @@ PASS a play at a position past ascii stops the read
 PASS a #rack naming no player is ignored
 PASS an unknown character encoding is ignored
 PASS a #player naming no number is read
+PASS a game of more players than the bag can seat is read
 all gcg file checks passed
