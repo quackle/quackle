@@ -334,6 +334,18 @@ def build_argv(binary, suite, test, run_dir, gaddags):
             shutil.copy(src, pos_dir / gcg)
             argv.append(f"--position=positions/{gcg}")
 
+    # Stage a whole directory under test/positions/ for a mode that scans one
+    # (gcgcorpus). Nothing is named on the command line, so files can be added
+    # to the corpus without touching suite.json or re-recording a golden.
+    corpus = test.get("corpus")
+    if corpus:
+        src = POSITIONS_DIR / corpus
+        if not src.is_dir():
+            sys.exit(f"test '{test['name']}' wants corpus directory {src}, "
+                     f"which does not exist")
+        shutil.copytree(src, run_dir / "positions" / corpus)
+        staged.append(f"positions/{corpus}/ (from test/positions/{corpus}/)")
+
     argv.extend(test.get("args", []))
     return argv, staged
 

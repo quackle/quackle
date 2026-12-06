@@ -97,6 +97,10 @@ public:
 	// failure.
 	void gcgFiles();
 
+	// Reads every gcg in test/positions/malformed, asserting only that doing so
+	// does not take the process down. Exits nonzero if the corpus is missing.
+	void gcgCorpus();
+
 	// Allocates and loads a game from the file.
 	Quackle::Game *createNewGame(const QString &filename);
 

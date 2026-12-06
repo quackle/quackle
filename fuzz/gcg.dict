@@ -1,0 +1,36 @@
+# libFuzzer dictionary for the gcg reader. A byte mutator almost never
+# synthesizes a valid ">" line on its own, so without these the campaign spends
+# its time on inputs the reader rejects in its first few lines.
+
+header_player="#player1 "
+header_player2="#player2 "
+header_title="#title "
+header_description="#description "
+header_note="#note "
+header_rack="#rack1 "
+header_incomplete="#incomplete "
+header_encoding="#character-encoding "
+
+encoding_utf8="UTF-8"
+encoding_latin1="ISO-8859-1"
+
+move_start=">"
+move_sep=": "
+challenge_off="--"
+challenge_bonus="(challenge) "
+clock="(time) "
+exchange="-"
+pass="-0"
+
+rack="AEINRST"
+rack_unknown="_"
+blank="?"
+play_thru="."
+bonus_tiles="(AB)"
+
+position_row="8D"
+position_col="H8"
+position_two_digit="10B"
+
+score_plus="+64"
+score_minus="-64"

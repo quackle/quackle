@@ -106,6 +106,14 @@ Goldens are behavior assertions, not scratch files. Only re-record (`--record`) 
 change is intended, and say so explicitly when reporting results — never re-record to make a
 failing test pass.
 
+## Security
+
+`SECURITY.md` is the reference: which file formats are untrusted, what counts as
+a security bug and what is only a correctness bug, where a parser fix belongs,
+how to triage a sanitizer report, and how to run a fuzz campaign. Read it before
+hardening a parser or acting on a sanitizer finding. It also lists what is
+deliberately left unfixed, so don't "fix" those without asking.
+
 ## Code formatting
 
 Run `clang-format` (config in `.clang-format`) on source files you add or modify.

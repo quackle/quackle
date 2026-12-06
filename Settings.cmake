@@ -21,12 +21,55 @@ option(QUACKLE_SANITIZE_UNDEFINED
 option(QUACKLE_SANITIZE_THREAD
   "Build with ThreadSanitizer: detects data races (incompatible with ASan)" OFF)
 
+option(QUACKLE_HARDEN_CONTAINERS
+  "Build with standard-library container assertions: catches back()/front() on an empty container and out-of-range operator[]" OFF)
+
+option(QUACKLE_FUZZ
+  "Instrument for libFuzzer and build the targets in fuzz/; implies QUACKLE_HARDEN_CONTAINERS" OFF)
+
 set(_quackle_sanitizers "")
 set(_quackle_sanitizer_flags "")
 
 if(QUACKLE_SANITIZE_ADDRESS AND QUACKLE_SANITIZE_THREAD)
   message(FATAL_ERROR
     "QUACKLE_SANITIZE_ADDRESS and QUACKLE_SANITIZE_THREAD are mutually exclusive; enable only one.")
+endif()
+
+if(QUACKLE_FUZZ)
+  if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    message(FATAL_ERROR "QUACKLE_FUZZ needs clang: libFuzzer ships with clang alone, not with cl.exe or gcc.")
+  endif()
+  if(MSVC)
+    message(FATAL_ERROR "QUACKLE_FUZZ needs the clang driver for linking, which clang-cl does not provide. Fuzz on macOS or Linux.")
+  endif()
+  set(QUACKLE_HARDEN_CONTAINERS ON)
+  # Tree-wide, not just the fuzz target: libFuzzer steers by coverage of the
+  # code under test.
+  add_compile_options(-fsanitize=fuzzer-no-link)
+endif()
+
+if(QUACKLE_HARDEN_CONTAINERS)
+  if(MSVC)
+    # _ITERATOR_DEBUG_LEVEL is the near equivalent, but it changes the container
+    # ABI, so the Qt we link against would have to be built to match.
+    message(STATUS "    container assertions: unavailable with the MSVC STL")
+  else()
+    include(CheckCXXSourceCompiles)
+    set(CMAKE_REQUIRED_DEFINITIONS "-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_DEBUG")
+    check_cxx_source_compiles(
+      "#include <vector>\nint main() { std::vector<int> v(1); return v[0]; }"
+      QUACKLE_HAVE_LIBCXX_HARDENING)
+    unset(CMAKE_REQUIRED_DEFINITIONS)
+
+    if(QUACKLE_HAVE_LIBCXX_HARDENING)
+      # libc++ 18 and later. ABI-neutral, unlike the old _LIBCPP_DEBUG.
+      add_compile_definitions(_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_DEBUG)
+    else()
+      # _GLIBCXX_DEBUG would also catch end and invalidated iterators, but it
+      # changes the container ABI; _GLIBCXX_ASSERTIONS does not.
+      add_compile_definitions(_GLIBCXX_ASSERTIONS)
+    endif()
+  endif()
 endif()
 
 if(MSVC)
@@ -65,12 +108,21 @@ else()
     add_compile_options(${_quackle_sanitizer_flags} -fno-omit-frame-pointer -g)
     add_link_options(${_quackle_sanitizer_flags})
   endif()
+
+  if(QUACKLE_SANITIZE_UNDEFINED)
+    # UBSan checks print and carry on by default; these die instead. Signed
+    # overflow is left recoverable on purpose -- SECURITY.md says why.
+    add_compile_options(
+      -fno-sanitize-recover=bounds,object-size,null,alignment,shift,pointer-overflow,vla-bound,return,unreachable)
+  endif()
 endif()
 
 message(STATUS "Sanitizers (all default OFF; set in a fresh build dir):")
 message(STATUS "    QUACKLE_SANITIZE_ADDRESS   = ${QUACKLE_SANITIZE_ADDRESS}    (AddressSanitizer)")
 message(STATUS "    QUACKLE_SANITIZE_UNDEFINED = ${QUACKLE_SANITIZE_UNDEFINED}    (UndefinedBehaviorSanitizer)")
 message(STATUS "    QUACKLE_SANITIZE_THREAD    = ${QUACKLE_SANITIZE_THREAD}    (ThreadSanitizer, not combinable with ASan)")
+message(STATUS "    QUACKLE_HARDEN_CONTAINERS  = ${QUACKLE_HARDEN_CONTAINERS}    (container assertions)")
+message(STATUS "    QUACKLE_FUZZ               = ${QUACKLE_FUZZ}    (libFuzzer targets in fuzz/)")
 if(_quackle_sanitizers)
   string(REPLACE ";" ", " _quackle_sanitizers_pretty "${_quackle_sanitizers}")
   message(STATUS "    -> enabled: ${_quackle_sanitizers_pretty}")

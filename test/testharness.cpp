@@ -115,6 +115,7 @@ const char *usage = "Optional arguments:\n"
 					"       'fixedstring' checks the LetterString capacity invariant.\n"
 					"       'lexiconfiles' checks that malformed lexicon files are refused.\n"
 					"       'gcgfiles' checks that malformed gcg files are refused.\n"
+					"       'gcgcorpus' reads every gcg in positions/malformed.\n"
 					"--position=game.gcg; this option can be repeated to specify positions\n"
 					"                     to test.\n"
 					"--lexicon=; sets the lexicon (default 'nwl23').\n"
@@ -242,6 +243,8 @@ void TestHarness::executeFromArguments()
 		lexiconFiles();
 	else if (mode == "gcgfiles")
 		gcgFiles();
+	else if (mode == "gcgcorpus")
+		gcgCorpus();
 }
 
 void TestHarness::startUp()
@@ -1648,18 +1651,11 @@ void gcgCheck(bool condition, const char *what)
 		++gcgFailures;
 }
 
-// Reads a gcg and then walks the game the way a caller does, since a malformed
-// file tends to come apart in the walk rather than in the read. Returns the
-// number of positions read, which is zero when the file was refused outright
-// and one when the read stopped at the first bad line of a longer file.
-int positionsRead(const QString &gcg)
+// Uses a game the way a caller does, since a malformed file tends to come apart
+// in the walk rather than in the read. Mirrored in fuzz/fuzzgcg.cpp.
+void walkGame(const Quackle::Game &game)
 {
-	QString text(gcg);
-	QTextStream stream(&text, QIODevice::ReadOnly);
-	QuackleIO::GCGIO io;
-	Quackle::Game *game = io.read(stream, QuackleIO::Logania::MaintainBoardPreparation);
-
-	for (const auto &position : game->history())
+	for (const auto &position : game.history())
 	{
 		position.board().toString();
 		position.committedMove().toString();
@@ -1668,6 +1664,19 @@ int positionsRead(const QString &gcg)
 		(void)position.currentPlayer().id();
 		(void)position.spread();
 	}
+}
+
+// Reads a gcg and walks the result. Returns the number of positions read, which
+// is zero when the file was refused outright and one when the read stopped at
+// the first bad line of a longer file.
+int positionsRead(const QString &gcg)
+{
+	QString text(gcg);
+	QTextStream stream(&text, QIODevice::ReadOnly);
+	QuackleIO::GCGIO io;
+	Quackle::Game *game = io.read(stream, QuackleIO::Logania::MaintainBoardPreparation);
+
+	walkGame(*game);
 
 	const int ret = (int)game->history().size();
 	delete game;
@@ -1732,4 +1741,35 @@ void TestHarness::gcgFiles()
 	}
 
 	UVcout << "all gcg file checks passed" << endl;
+}
+
+void TestHarness::gcgCorpus()
+{
+	const QString dir("positions/malformed");
+	const QStringList files = QDir(dir).entryList(QStringList("*.gcg"), QDir::Files, QDir::Name);
+
+	if (files.isEmpty())
+	{
+		// On stdout, where the regression golden will catch it: a corpus that
+		// failed to stage must not pass as a run with nothing to say.
+		UVcout << "no gcg files in " << QuackleIO::Util::qstringToString(dir) << endl;
+		exit(1);
+	}
+
+	for (const QString &file : files)
+	{
+		// stderr, which the golden does not capture, so a file can be added to
+		// the corpus without re-recording anything.
+		UVcerr << "reading " << QuackleIO::Util::qstringToString(file) << endl;
+
+		QuackleIO::GCGIO io;
+		Quackle::Game *game = io.read(dir + "/" + file, QuackleIO::Logania::MaintainBoardPreparation);
+		walkGame(*game);
+		delete game;
+	}
+
+	// The only line on stdout, and the whole assertion: reaching it means every
+	// file was read and walked without taking the process down. Fixed text, so
+	// the golden does not move when the corpus grows.
+	UVcout << "the malformed gcg corpus reads" << endl;
 }

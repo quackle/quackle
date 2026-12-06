@@ -16,6 +16,7 @@
 
     { "name": "fixedstring",          "mode": "fixedstring" },
     { "name": "lexiconfiles",         "mode": "lexiconfiles" },
-    { "name": "gcgfiles",             "mode": "gcgfiles" }
+    { "name": "gcgfiles",             "mode": "gcgfiles" },
+    { "name": "gcgcorpus",            "mode": "gcgcorpus", "corpus": "malformed" }
   ]
 }

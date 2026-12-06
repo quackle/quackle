@@ -45,6 +45,7 @@ add_subdirectory(../encodeleaves encodeleaves)
 add_subdirectory(../makegaddag makegaddag)
 add_subdirectory(../makeminidawg makeminidawg)
 add_subdirectory(../gaddagize gaddagize)
+add_subdirectory(../fuzz fuzz)
 
 set(CMAKE_AUTOMOC ON)
 

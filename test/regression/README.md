@@ -98,6 +98,10 @@ whatever per-combo suites exist.
 | `fixedstring` | `fixedstring` | the `LetterString` capacity invariant and the parse boundaries that keep it |
 | `lexiconfiles` | `lexiconfiles` | that a malformed `.dawg` or `.gaddag` is refused at load |
 | `gcgfiles` | `gcgfiles` | that a malformed `.gcg` is refused at read |
+| `gcgcorpus` | `gcgcorpus` | that every `.gcg` in `test/positions/malformed/` is survivable to read |
+
+`gcgcorpus` prints one fixed line, so files can be added to that corpus without
+re-recording its golden; see `test/positions/malformed/README.md`.
 
 `randomracks` never terminates and isn't regression-testable, so it's left out.
 `worddump` isn't asserted on directly — its output shape depends on whether a
