@@ -114,6 +114,7 @@ const char *usage = "Optional arguments:\n"
 					"       'sim' checks the simulator's accumulators.\n"
 					"       'fixedstring' checks the LetterString capacity invariant.\n"
 					"       'lexiconfiles' checks that malformed lexicon files are refused.\n"
+					"       'gcgfiles' checks that malformed gcg files are refused.\n"
 					"--position=game.gcg; this option can be repeated to specify positions\n"
 					"                     to test.\n"
 					"--lexicon=; sets the lexicon (default 'nwl23').\n"
@@ -239,6 +240,8 @@ void TestHarness::executeFromArguments()
 		fixedStringBounds();
 	else if (mode == "lexiconfiles")
 		lexiconFiles();
+	else if (mode == "gcgfiles")
+		gcgFiles();
 }
 
 void TestHarness::startUp()
@@ -1631,4 +1634,91 @@ void TestHarness::lexiconFiles()
 	}
 
 	UVcout << "all lexicon file checks passed" << endl;
+}
+
+namespace
+{
+
+int gcgFailures = 0;
+
+void gcgCheck(bool condition, const char *what)
+{
+	UVcout << (condition ? "PASS" : "FAIL") << " " << what << endl;
+	if (!condition)
+		++gcgFailures;
+}
+
+// Reads a gcg and then walks the game the way a caller does, since a malformed
+// file tends to come apart in the walk rather than in the read. Returns the
+// number of positions read, which is zero when the file was refused outright
+// and one when the read stopped at the first bad line of a longer file.
+int positionsRead(const QString &gcg)
+{
+	QString text(gcg);
+	QTextStream stream(&text, QIODevice::ReadOnly);
+	QuackleIO::GCGIO io;
+	Quackle::Game *game = io.read(stream, QuackleIO::Logania::MaintainBoardPreparation);
+
+	for (const auto &position : game->history())
+	{
+		position.board().toString();
+		position.committedMove().toString();
+		for (const auto &player : position.players())
+			(void)player.score();
+		(void)position.currentPlayer().id();
+		(void)position.spread();
+	}
+
+	const int ret = (int)game->history().size();
+	delete game;
+	return ret;
+}
+
+}
+
+void TestHarness::gcgFiles()
+{
+	const QString prologue(gcgPrologue);
+	const QString play(">a: AEINRST 8D RETINAS +64 64\n");
+	const QString overFull(QUACKLE_PARAMETERS->rackSize() + 1, 'A');
+
+	gcgCheck(positionsRead(prologue + play) == 2, "a well-formed game is read");
+
+	gcgCheck(positionsRead("") == 0, "an empty file is refused");
+	gcgCheck(positionsRead("#title nobody here\n") == 0, "a file naming no player is refused");
+	gcgCheck(positionsRead(play) == 0, "a play by a player the file never named is refused");
+	gcgCheck(positionsRead("#player1 a Alice\n#player2 b Bob\n") == 1, "a file naming players and no plays opens a game");
+
+	gcgCheck(positionsRead(prologue + ">a: AEINRST --\n") == 0, "a challenge before any play is refused");
+	gcgCheck(positionsRead(prologue + ">a: AEINRST (challenge) +5\n") == 0, "a challenge bonus before any play is refused");
+	gcgCheck(positionsRead(prologue + ">a: (AB)\n") == 0, "an unused-tile bonus with no score is refused");
+	gcgCheck(positionsRead(prologue + ">a: AEINRST 8D\n") == 0, "a play with no tiles is refused");
+	gcgCheck(positionsRead(prologue + ">a: AEINRST 8D RETINAS\n") == 2, "a play with no score field is scored by us");
+
+	gcgCheck(
+		positionsRead(prologue + ">a: " + overFull + " 8D RETINAS +64 64\n") == 0, "a rack of more tiles than a rack holds is refused");
+	gcgCheck(
+		positionsRead(prologue + ">a: AEINRST -" + overFull + " +0 0\n") == 0, "an exchange of more tiles than a rack holds is refused");
+	gcgCheck(positionsRead(prologue + ">a: (" + overFull + ") +40 40\n") == 0, "an unused-tile bonus of more than a rack holds is refused");
+	gcgCheck(positionsRead(prologue + "#incomplete " + overFull + "\n") == 0, "an over-full #incomplete is refused");
+	gcgCheck(positionsRead(prologue + play + "#rack1 " + overFull + "\n") == 1, "an over-full #rack stops the read");
+
+	gcgCheck(positionsRead(prologue + ">a: AEINRST 8D RETINAS +sixtyfour 64\n") == 0, "a play whose score is not a number is refused");
+	gcgCheck(positionsRead(prologue + ">a: AEINRST 8D RETINAS +99999999999 64\n") == 0, "a play whose score outgrows an int is refused");
+	gcgCheck(positionsRead(prologue + ">a: (AB) +two 2\n") == 0, "an unused-tile bonus that is not a number is refused");
+	gcgCheck(positionsRead(prologue + play + ">a: AEINRST (challenge) +five 69\n") == 1,
+		"a challenge bonus that is not a number stops the read");
+
+	gcgCheck(positionsRead(prologue + ">a: AEINRST ZZ99 RETINAS +64 64\n") == 1, "a play at a position off the board stops the read");
+	gcgCheck(positionsRead(prologue + "#rackZ AB\n" + play) == 2, "a #rack naming no player is ignored");
+	gcgCheck(positionsRead(prologue + "#character-encoding not-an-encoding\n" + play) == 2, "an unknown character encoding is ignored");
+	gcgCheck(positionsRead("#playerZ a Alice\n#player2 b Bob\n" + play) == 2, "a #player naming no number is read");
+
+	if (gcgFailures > 0)
+	{
+		UVcout << gcgFailures << " gcg file check(s) failed" << endl;
+		exit(1);
+	}
+
+	UVcout << "all gcg file checks passed" << endl;
 }

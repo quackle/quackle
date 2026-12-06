@@ -97,6 +97,7 @@ whatever per-combo suites exist.
 | `htmlreport-logan` | `htmlreport` | the HTML game report for `logan.gcg` |
 | `fixedstring` | `fixedstring` | the `LetterString` capacity invariant and the parse boundaries that keep it |
 | `lexiconfiles` | `lexiconfiles` | that a malformed `.dawg` or `.gaddag` is refused at load |
+| `gcgfiles` | `gcgfiles` | that a malformed `.gcg` is refused at read |
 
 `randomracks` never terminates and isn't regression-testable, so it's left out.
 `worddump` isn't asserted on directly — its output shape depends on whether a

@@ -32,12 +32,35 @@ namespace
 
 // A field that fills a LetterString and still has input left over is malformed
 // under any reading -- too long, or unencodable past the cap -- so it is
-// rejected here rather than silently truncated by Util::encode.
-bool encodeGCGField(const QString &field, Quackle::LetterString *encoded)
+// rejected here rather than silently truncated by Util::encode. A non-empty
+// leftover on a shorter field is just the characters this alphabet cannot
+// encode, which includes the "_" we write for an unknown rack.
+bool encodeGCGField(const QString &field, unsigned int maxLength, Quackle::LetterString *encoded)
 {
 	UVString leftover;
 	*encoded = QUACKLE_ALPHABET_PARAMETERS->encode(Util::qstringToString(field), &leftover);
+
+	if (encoded->length() > maxLength)
+		return false;
+
 	return encoded->length() < Quackle::LetterString::maxSize || leftover.empty();
+}
+
+unsigned int maximumRackLength()
+{
+	return (unsigned int)QUACKLE_PARAMETERS->rackSize();
+}
+
+// Every walk of a position goes through its current player, and a position
+// built from an empty player list has none, so a file that names no player is
+// refused before any position is made.
+bool startGame(Quackle::Game *game, const Quackle::PlayerList &players)
+{
+	if (players.empty())
+		return false;
+
+	game->setPlayers(players);
+	return true;
 }
 
 }
@@ -141,7 +164,7 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 
 				const QString rackString = strings.front();
 				Quackle::LetterString encodedRack;
-				if (!encodeGCGField(rackString, &encodedRack))
+				if (!encodeGCGField(rackString, maximumRackLength(), &encodedRack))
 				{
 					UVcerr << "GCG error reading " << Util::qstringToString(line) << ": rack too long in #rack" << std::endl;
 					return ret;
@@ -155,7 +178,7 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 
 				const QString rackString = strings.isEmpty() ? QString() : strings.front();
 				Quackle::LetterString encodedRack;
-				if (!encodeGCGField(rackString, &encodedRack))
+				if (!encodeGCGField(rackString, maximumRackLength(), &encodedRack))
 				{
 					UVcerr << "GCG error reading " << Util::qstringToString(line) << ": rack too long in #incomplete" << std::endl;
 					return ret;
@@ -181,7 +204,11 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 		{
 			if (!gameStarted)
 			{
-				ret->setPlayers(players);
+				if (!startGame(ret, players))
+				{
+					UVcerr << "GCG error reading " << Util::qstringToString(line) << ": a play before any #player" << std::endl;
+					return ret;
+				}
 				gameStarted = true;
 			}
 
@@ -197,32 +224,40 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 			const QString rackString = strings.front();
 			strings.pop_front();
 
-			// end of game unused tiles bonus
-			if (rackString.startsWith("(") && rackString.endsWith(")"))
-			{
-				// end the game
-				if (ret->hasPositions() && !ret->currentPosition().gameOver())
-					ret->commitCandidate(canMaintainCrosses);
-				else
-					ret->addPosition();
-				Quackle::LetterString bonusTiles;
-				if (!encodeGCGField(rackString.mid(1, rackString.size() - 2), &bonusTiles))
-				{
-					UVcerr << "GCG error reading " << Util::qstringToString(line) << ": unused tile bonus too long" << std::endl;
-					return ret;
-				}
-				ret->currentPosition().setTileBonus(currentPlayer, bonusTiles, strings.front().toInt());
-				continue;
-			}
-
 			if (strings.isEmpty())
 			{
 				UVcerr << "GCG error reading " << Util::qstringToString(line) << ": incomplete move" << std::endl;
 				return ret;
 			}
 
+			// end of game unused tiles bonus
+			if (rackString.startsWith("(") && rackString.endsWith(")"))
+			{
+				Quackle::LetterString bonusTiles;
+				if (!encodeGCGField(rackString.mid(1, rackString.size() - 2), maximumRackLength(), &bonusTiles))
+				{
+					UVcerr << "GCG error reading " << Util::qstringToString(line) << ": unused tile bonus too long" << std::endl;
+					return ret;
+				}
+
+				int bonus = 0;
+				if (!readSignedInt(strings.front(), &bonus))
+				{
+					UVcerr << "GCG error reading " << Util::qstringToString(line) << ": unused tile bonus is not a number" << std::endl;
+					return ret;
+				}
+
+				// end the game
+				if (ret->hasPositions() && !ret->currentPosition().gameOver())
+					ret->commitCandidate(canMaintainCrosses);
+				else
+					ret->addPosition();
+				ret->currentPosition().setTileBonus(currentPlayer, bonusTiles, bonus);
+				continue;
+			}
+
 			Quackle::LetterString encodedRack;
-			if (!encodeGCGField(rackString, &encodedRack))
+			if (!encodeGCGField(rackString, maximumRackLength(), &encodedRack))
 			{
 				UVcerr << "GCG error reading " << Util::qstringToString(line) << ": rack too long" << std::endl;
 				return ret;
@@ -234,6 +269,12 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 			const QString firstMoveBite = strings.front();
 			if (firstMoveBite.startsWith("--"))
 			{
+				if (!ret->hasPositions())
+				{
+					UVcerr << "GCG error reading " << Util::qstringToString(line) << ": a challenge before any play" << std::endl;
+					return ret;
+				}
+
 				Quackle::Move lastMoveMade = ret->currentPosition().moveMade();
 				lastMoveMade.setIsChallengedPhoney(true);
 				ret->currentPosition().setMoveMade(lastMoveMade);
@@ -264,7 +305,7 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 				else
 				{
 					Quackle::LetterString encodedLetters;
-					if (!encodeGCGField(exchangedLetters, &encodedLetters))
+					if (!encodeGCGField(exchangedLetters, maximumRackLength(), &encodedLetters))
 					{
 						UVcerr << "GCG error reading " << Util::qstringToString(line) << ": exchanged tiles too long" << std::endl;
 						return ret;
@@ -292,8 +333,21 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 					return ret;
 				}
 
+				if (!ret->hasPositions())
+				{
+					UVcerr << "GCG error reading " << Util::qstringToString(line) << ": a challenge bonus before any play" << std::endl;
+					return ret;
+				}
+
+				int scoreAddition = 0;
+				if (!readSignedInt(strings.front(), &scoreAddition))
+				{
+					UVcerr << "GCG error reading " << Util::qstringToString(line) << ": challenge bonus is not a number" << std::endl;
+					return ret;
+				}
+
 				Quackle::Move move = ret->currentPosition().moveMade();
-				move.setScoreAddition(readSignedInt(strings.front()));
+				move.setScoreAddition(scoreAddition);
 				ret->currentPosition().setMoveMade(move);
 			}
 			else
@@ -314,12 +368,14 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 				// if score is negative, it is rescored later to the proper score
 				int score = -1;
 
-				if (!strings.isEmpty())
-					score = readSignedInt(strings.front());
-				;
+				if (!strings.isEmpty() && !readSignedInt(strings.front(), &score))
+				{
+					UVcerr << "GCG error reading " << Util::qstringToString(line) << ": score is not a number" << std::endl;
+					return ret;
+				}
 
 				Quackle::LetterString encodedTiles;
-				if (!encodeGCGField(placeTiles, &encodedTiles))
+				if (!encodeGCGField(placeTiles, Quackle::LetterString::maxSize, &encodedTiles))
 				{
 					UVcerr << "GCG error reading " << Util::qstringToString(line) << ": played tiles too long" << std::endl;
 					return ret;
@@ -365,7 +421,16 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 		}
 	}
 
-	if (!gameStarted || !ret->currentPosition().gameOver())
+	if (!gameStarted)
+	{
+		if (!startGame(ret, players))
+		{
+			UVcerr << "GCG error: the file names no player" << std::endl;
+			return ret;
+		}
+	}
+
+	if (!ret->hasPositions() || !ret->currentPosition().gameOver())
 	{
 		if (ret->hasPositions())
 			ret->commitCandidate(canMaintainCrosses);
@@ -381,7 +446,7 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 	return ret;
 }
 
-int GCGIO::readSignedInt(const QString &intString) const
+bool GCGIO::readSignedInt(const QString &intString, int *value) const
 {
 	QString bonus = intString;
 	int sign = 1;
@@ -396,7 +461,13 @@ int GCGIO::readSignedInt(const QString &intString) const
 		bonus = bonus.right(bonus.length() - 1);
 	}
 
-	return sign * bonus.toInt();
+	bool isInt = false;
+	const int magnitude = bonus.toInt(&isInt);
+	if (!isInt)
+		return false;
+
+	*value = sign * magnitude;
+	return true;
 }
 
 bool GCGIO::canRead(QTextStream &stream) const

@@ -93,6 +93,10 @@ public:
 	// nonzero on failure.
 	void lexiconFiles();
 
+	// Checks that malformed gcg files are refused at read. Exits nonzero on
+	// failure.
+	void gcgFiles();
+
 	// Allocates and loads a game from the file.
 	Quackle::Game *createNewGame(const QString &filename);
 

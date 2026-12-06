@@ -1,0 +1,24 @@
+PASS a well-formed game is read
+PASS an empty file is refused
+PASS a file naming no player is refused
+PASS a play by a player the file never named is refused
+PASS a file naming players and no plays opens a game
+PASS a challenge before any play is refused
+PASS a challenge bonus before any play is refused
+PASS an unused-tile bonus with no score is refused
+PASS a play with no tiles is refused
+PASS a play with no score field is scored by us
+PASS a rack of more tiles than a rack holds is refused
+PASS an exchange of more tiles than a rack holds is refused
+PASS an unused-tile bonus of more than a rack holds is refused
+PASS an over-full #incomplete is refused
+PASS an over-full #rack stops the read
+PASS a play whose score is not a number is refused
+PASS a play whose score outgrows an int is refused
+PASS an unused-tile bonus that is not a number is refused
+PASS a challenge bonus that is not a number stops the read
+PASS a play at a position off the board stops the read
+PASS a #rack naming no player is ignored
+PASS an unknown character encoding is ignored
+PASS a #player naming no number is read
+all gcg file checks passed

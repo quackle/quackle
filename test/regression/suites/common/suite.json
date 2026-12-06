@@ -15,6 +15,7 @@
     { "name": "htmlreport-logan",     "mode": "htmlreport", "positions": ["logan.gcg"] },
 
     { "name": "fixedstring",          "mode": "fixedstring" },
-    { "name": "lexiconfiles",         "mode": "lexiconfiles" }
+    { "name": "lexiconfiles",         "mode": "lexiconfiles" },
+    { "name": "gcgfiles",             "mode": "gcgfiles" }
   ]
 }

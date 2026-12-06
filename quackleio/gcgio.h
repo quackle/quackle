@@ -37,7 +37,7 @@ public:
 	virtual QString filter() const;
 
 private:
-	int readSignedInt(const QString &intString) const;
+	bool readSignedInt(const QString &intString, int *value) const;
 };
 
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)) && !defined(m_endl)
