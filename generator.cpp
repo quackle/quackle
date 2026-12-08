@@ -1770,7 +1770,12 @@ void Generator::spit(int i, const LetterString &prefix, int flags)
 	{
 		if (m_counts[QUACKLE_BLANK_MARK] >= 1 || flags & AddAnyLetters)
 		{
-			m_counts[QUACKLE_BLANK_MARK]--;
+			// AddAnyLetters takes this branch with no blank to spend, so the
+			// count would underflow; where plain char is unsigned it then reads
+			// as 255 and the usedAll scan below never succeeds.
+			const bool spendBlank = m_counts[QUACKLE_BLANK_MARK] >= 1;
+			if (spendBlank)
+				m_counts[QUACKLE_BLANK_MARK]--;
 
 			if (t)
 			{
@@ -1797,7 +1802,8 @@ void Generator::spit(int i, const LetterString &prefix, int flags)
 				spit(p, prefix + (flags & ClearBlanknesses ? c : QUACKLE_ALPHABET_PARAMETERS->setBlankness(c)), flags);
 			}
 
-			m_counts[QUACKLE_BLANK_MARK]++;
+			if (spendBlank)
+				m_counts[QUACKLE_BLANK_MARK]++;
 		}
 	}
 
@@ -2017,7 +2023,10 @@ void Generator::gaddagAnagram(const GaddagNode *node, const LetterString &prefix
 				continue;
 			}
 
-			m_counts[QUACKLE_BLANK_MARK]--;
+			// See spit(): with AddAnyLetters there may be no blank to spend.
+			const bool spendBlank = m_counts[QUACKLE_BLANK_MARK] >= 1;
+			if (spendBlank)
+				m_counts[QUACKLE_BLANK_MARK]--;
 
 			LetterString newPrefix;
 			newPrefix += flags & ClearBlanknesses ? childLetter : QUACKLE_ALPHABET_PARAMETERS->setBlankness(childLetter);
@@ -2046,12 +2055,14 @@ void Generator::gaddagAnagram(const GaddagNode *node, const LetterString &prefix
 				gaddagAnagram(child, newPrefix, flags);
 				if (flags & SingleMatch && m_spat.size() > 0)
 				{
-					m_counts[QUACKLE_BLANK_MARK]++;
+					if (spendBlank)
+						m_counts[QUACKLE_BLANK_MARK]++;
 					return;
 				}
 			}
 
-			m_counts[QUACKLE_BLANK_MARK]++;
+			if (spendBlank)
+				m_counts[QUACKLE_BLANK_MARK]++;
 		}
 	}
 }
