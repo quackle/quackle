@@ -73,7 +73,7 @@ jobs:
 
     steps:
     - name: Check out sources
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
 
     - name: Get latest CMake and ninja
       uses: lukka/get-cmake@latest
@@ -85,16 +85,22 @@ jobs:
         arch: ${{ matrix.qt_arch }}
         cache: true
 
+    # A maintained fork of ilammy/msvc-dev-cmd, which is still declared node20
+    # and unreleased since 2024. Same inputs; it fails outright off Windows.
     - name: Add MSVC to path
-      uses: ilammy/msvc-dev-cmd@v1
+      if: matrix.msvc_arch
+      uses: TheMrMilchmann/setup-msvc-dev@v4
       with:
         arch: ${{ matrix.msvc_arch }}
 
+    # Quote every -D: this step runs under pwsh on Windows, whose argument
+    # parser splits a bare `-DQT_VERSION=6.10.*` after the `6` and hands cmake
+    # the remainder as a stray source path.
     - name: Generate and build
       run: |
         mkdir build
         cd build
-        cmake -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DQUACKLE_SANITIZE_ADDRESS=${{ matrix.asan || 'ON' }} -DQT_VERSION=${{ matrix.qt_ver }} -DCMAKE_OSX_ARCHITECTURES=${{ matrix.osx_arch }} ../quacker
+        cmake -G Ninja "-DCMAKE_BUILD_TYPE=RelWithDebInfo" "-DQUACKLE_SANITIZE_ADDRESS=${{ matrix.asan || 'ON' }}" "-DQT_VERSION=${{ matrix.qt_ver }}" "-DCMAKE_OSX_ARCHITECTURES=${{ matrix.osx_arch }}" ../quacker
         ninja -v
 
     # Drives libquackle_test (and makegaddag) out of the build tree above,
@@ -163,7 +169,7 @@ jobs:
           ${{ matrix.qt_pkgs }}
 
     - name: Check out sources
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
 
     - name: Generate and build
       run: |

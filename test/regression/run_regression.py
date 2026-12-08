@@ -201,24 +201,42 @@ def dawg_fingerprint(lexicon):
     return hashlib.sha256(dawg.read_bytes()).hexdigest()[:16]
 
 
-def build_gaddag(binary, lexicon, alphabet, work_root):
-    """Return a path to a gaddag for `lexicon`, building + caching if needed.
+def failure_detail(what, proc, limit=12):
+    """Describe a child process that didn't deliver, for a degraded-run notice.
 
-    Returns None when the data dir already ships one (nothing to inject) or when
-    generation isn't possible (makegaddag or dawg missing). Both tools run with
-    cwd = work_root/run so their "../data" resolves to the repo data dir.
+    Sanitizer reports and usage errors lead with the line that matters, so keep
+    the head of the output rather than the tail.
+    """
+    status = (f"killed by signal {-proc.returncode}" if proc.returncode < 0
+              else f"exit {proc.returncode}")
+    lines = (proc.stderr or "").splitlines() or (proc.stdout or "").splitlines()
+    detail = "".join(f"\n        | {ln}" for ln in lines[:limit])
+    if len(lines) > limit:
+        detail += f"\n        | ... ({len(lines) - limit} more lines)"
+    return f"{what} ({status}){detail}"
+
+
+def build_gaddag(binary, lexicon, alphabet, work_root):
+    """Return (gaddag_path, reason) for `lexicon`, building + caching if needed.
+
+    The path is None when the data dir already ships one (nothing to inject) or
+    when generation isn't possible; in the latter case `reason` says why, so a
+    degraded run reports the cause instead of guessing at it. Both tools run
+    with cwd = work_root/run so their "../data" resolves to the repo data dir.
     """
     if (DATA_DIR / "lexica" / f"{lexicon}.gaddag").exists():
-        return None                                  # already served by ../data
+        return None, None                            # already served by ../data
     fp = dawg_fingerprint(lexicon)
+    if fp is None:
+        return None, f"no {lexicon}.dawg under {DATA_DIR / 'lexica'}"
     mg = makegaddag_path(binary)
-    if fp is None or mg is None:
-        return None
+    if mg is None:
+        return None, "makegaddag not built in this build tree"
 
     GADDAG_CACHE.mkdir(parents=True, exist_ok=True)
     cached = GADDAG_CACHE / f"{lexicon}-{alphabet}-{fp}.gaddag"
     if cached.exists():
-        return cached
+        return cached, None
 
     run_dir = work_root / "run"
     dump = subprocess.run(
@@ -230,7 +248,7 @@ def build_gaddag(binary, lexicon, alphabet, work_root):
     words = [ln[len(prefix):] for ln in dump.stdout.splitlines()
              if ln.startswith(prefix)]
     if not words:
-        return None
+        return None, failure_detail("worddump listed no words", dump)
     words_file = work_root / f"{lexicon}.words"
     words_file.write_text("\n".join(words) + "\n")
 
@@ -243,32 +261,31 @@ def build_gaddag(binary, lexicon, alphabet, work_root):
         cwd=run_dir, capture_output=True, text=True, timeout=600,
         env=child_env(binary))
     if not partial.exists():
-        sys.stderr.write(gen.stdout + gen.stderr)
-        return None
+        return None, failure_detail("makegaddag wrote no gaddag", gen)
     partial.replace(cached)
-    return cached
+    return cached, None
 
 
 def ensure_gaddags(binary, suites, work_root):
     """Build/locate a gaddag for every lexicon the selected suites use.
 
-    Returns {lexicon: gaddag_path_or_None}, printing a one-line status per
-    lexicon that needed generation.
+    Returns {lexicon: gaddag_path_or_None}, printing a status per lexicon that
+    needed generation.
     """
     result = {}
     for lexicon, alphabet in sorted({(s["lexicon"], s["alphabet"]) for s in suites}):
         if lexicon in result:
             continue
         shipped = (DATA_DIR / "lexica" / f"{lexicon}.gaddag").exists()
-        path = build_gaddag(binary, lexicon, alphabet, work_root)
+        path, reason = build_gaddag(binary, lexicon, alphabet, work_root)
         result[lexicon] = path
         if shipped:
             continue                                 # ../data already has it
         if path:
             print(f"{C_BLUE}gaddag{C_RESET}  {lexicon}: {path}")
         else:
-            print(f"{C_YELLOW}gaddag  {lexicon}: unavailable "
-                  f"(makegaddag not built?); Speedy Player runs degraded "
+            print(f"{C_YELLOW}gaddag  {lexicon}: unavailable -- {reason}\n"
+                  f"        Speedy Player runs degraded "
                   f"-- slower, identical results.{C_RESET}")
     return result
 
