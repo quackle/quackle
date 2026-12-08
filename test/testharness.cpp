@@ -21,6 +21,7 @@
 #include <iostream>
 #include <limits>
 #include <algorithm>
+#include <set>
 
 #include <bogowinplayer.h>
 #include <computerplayercollection.h>
@@ -762,7 +763,8 @@ void TestHarness::selfPlayGame(unsigned int gameNumber, bool reports, bool playa
 
 	game.addPosition();
 
-	UVcout << "NEW GAME (#" << gameNumber << ")" << endl;
+	if (!playability)
+		UVcout << "NEW GAME (#" << gameNumber << ")" << endl;
 
 	QElapsedTimer time;
 	time.start();
@@ -773,7 +775,7 @@ void TestHarness::selfPlayGame(unsigned int gameNumber, bool reports, bool playa
 	{
 		if (game.currentPosition().gameOver())
 		{
-			if (!m_quiet)
+			if (!m_quiet && !playability)
 			{
 				UVcout << "GAME OVER ";
 				GamePosition &pos = game.currentPosition();
@@ -804,17 +806,19 @@ void TestHarness::selfPlayGame(unsigned int gameNumber, bool reports, bool playa
 						tops.push_back(*it);
 					}
 				}
+				std::set<UVString> playabilityWords; // max one hit per word per MoveList
 				size_t numTops = tops.size();
-				for (MoveList::iterator it = tops.begin(); it != tops.end(); ++it)
+				for (const auto &move : tops)
 				{
-					MoveList words = game.currentPosition().allWordsFormedBy(*it);
-					for (MoveList::iterator it2 = words.begin(); it2 != words.end(); ++it2)
-					{
-						UVcout << QUACKLE_ALPHABET_PARAMETERS->userVisible((*it2).displayTiles()) << " " << numTops << endl;
-					}
+					if (move.action != Move::Place)
+						continue;
+					MoveList words = game.currentPosition().allWordsFormedBy(move);
+					for (const auto &word : words)
+						playabilityWords.insert(QUACKLE_ALPHABET_PARAMETERS->userVisible(word.wordTiles()));
 				}
+				for (const auto &word : playabilityWords)
+					UVcout << word << endl;
 				int toPlay = QUACKLE_DATAMANAGER->randomInteger(0, (int)numTops - 1);
-				// UVcout << "playing move #" << toPlay << endl;
 				game.commitMove(tops[toPlay]);
 			}
 			else
@@ -826,7 +830,7 @@ void TestHarness::selfPlayGame(unsigned int gameNumber, bool reports, bool playa
 	}
 
 	int secondsElapsed = static_cast<int>(time.elapsed() / 1000);
-	if (!m_quiet)
+	if (!m_quiet && !playability)
 	{
 		UVcout << "Game " << gameNumber << " played in " << secondsElapsed << " seconds with " << i << " moves" << endl;
 	}
