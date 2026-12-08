@@ -63,6 +63,17 @@ bool startGame(Quackle::Game *game, const Quackle::PlayerList &players)
 	return true;
 }
 
+// GCG gives a #rack as of the most recently preceding event line, so one read
+// before any event line names a rack at the start of the game, and belongs to
+// the first position rather than to whatever position the read ends on.
+void applyPendingRacks(Quackle::Game *game, QMap<int, Quackle::Rack> *pendingRacks)
+{
+	for (auto it = pendingRacks->cbegin(); it != pendingRacks->cend(); ++it)
+		game->currentPosition().setPlayerRack(it.key(), it.value());
+
+	pendingRacks->clear();
+}
+
 }
 
 GCGIO::GCGIO() {}
@@ -91,7 +102,7 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 
 	Quackle::Rack incompleteRack;
 	bool hasIncompleteRack = false;
-	;
+	QMap<int, Quackle::Rack> pendingRacks;
 
 	const bool canMaintainCrosses = flags & Logania::MaintainBoardPreparation;
 
@@ -149,7 +160,7 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 				ret->setDescription(Util::qstringToString(line.right(line.length() - 13)));
 			else if (line.startsWith("#note") && ret->hasPositions())
 				ret->currentPosition().setExplanatoryNote(Util::qstringToString(line.right(line.length() - 6)));
-			else if (line.startsWith("#rack") && ret->hasPositions())
+			else if (line.startsWith("#rack"))
 			{
 				QString firstChunk = strings.front();
 				int id = firstChunk.right(1).toInt();
@@ -170,7 +181,10 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 					return ret;
 				}
 
-				ret->currentPosition().setPlayerRack(/* zero index */ id - 1, Quackle::Rack(encodedRack));
+				if (ret->hasPositions())
+					ret->currentPosition().setPlayerRack(/* zero index */ id - 1, Quackle::Rack(encodedRack));
+				else
+					pendingRacks[/* zero index */ id - 1] = Quackle::Rack(encodedRack);
 			}
 			else if (line.startsWith("#incomplete"))
 			{
@@ -252,6 +266,7 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 					ret->commitCandidate(canMaintainCrosses);
 				else
 					ret->addPosition();
+				applyPendingRacks(ret, &pendingRacks);
 				ret->currentPosition().setTileBonus(currentPlayer, bonusTiles, bonus);
 				continue;
 			}
@@ -391,6 +406,7 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 					ret->commitCandidate(canMaintainCrosses);
 				else
 					ret->addPosition();
+				applyPendingRacks(ret, &pendingRacks);
 
 				if (move.action == Quackle::Move::Place && !ret->currentPosition().board().isMoveOnBoard(move))
 				{
@@ -441,6 +457,9 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 		{
 			ret->currentPosition().setCurrentPlayerRack(incompleteRack);
 		}
+
+		// after #incomplete, which #rack overrides
+		applyPendingRacks(ret, &pendingRacks);
 	}
 
 	return ret;

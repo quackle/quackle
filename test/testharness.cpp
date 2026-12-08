@@ -1683,6 +1683,29 @@ int positionsRead(const QString &gcg)
 	return ret;
 }
 
+// The rack a player holds in one position of the game read from gcg, spelled as
+// a gcg spells it; empty if the file was refused. A negative positionIndex
+// counts back from the last position.
+QString rackRead(const QString &gcg, int playerID, int positionIndex)
+{
+	QString text(gcg);
+	QTextStream stream(&text, QIODevice::ReadOnly);
+	QuackleIO::GCGIO io;
+	Quackle::Game *game = io.read(stream, QuackleIO::Logania::MaintainBoardPreparation);
+
+	const Quackle::History &history = game->history();
+	const int index = positionIndex < 0 ? (int)history.size() + positionIndex : positionIndex;
+
+	QString ret;
+	if (index >= 0 && index < (int)history.size())
+		for (const auto &player : history[index].players())
+			if (player.id() == playerID)
+				ret = QuackleIO::Util::letterStringToQString(player.rack().alphaTiles());
+
+	delete game;
+	return ret;
+}
+
 }
 
 void TestHarness::gcgFiles()
@@ -1711,6 +1734,12 @@ void TestHarness::gcgFiles()
 	gcgCheck(positionsRead(prologue + ">a: (" + overFull + ") +40 40\n") == 0, "an unused-tile bonus of more than a rack holds is refused");
 	gcgCheck(positionsRead(prologue + "#incomplete " + overFull + "\n") == 0, "an over-full #incomplete is refused");
 	gcgCheck(positionsRead(prologue + play + "#rack1 " + overFull + "\n") == 1, "an over-full #rack stops the read");
+	gcgCheck(positionsRead(prologue + "#rack1 " + overFull + "\n") == 0, "an over-full #rack before any play is refused");
+
+	gcgCheck(rackRead(prologue + "#rack1 AEINRST\n", 0, 0) == "AEINRST", "a #rack in a file with no plays is read");
+	gcgCheck(rackRead(prologue + "#rack2 BCDFGHJ\n" + play, 1, 0) == "BCDFGHJ", "a #rack before the first play lands on it");
+	gcgCheck(rackRead(prologue + play + "#rack2 BCDFGHJ\n", 1, -1) == "BCDFGHJ", "a #rack after a play lands on the next turn");
+	gcgCheck(rackRead(prologue + "#rack1 AEINRST\n#incomplete BCDFGHJ\n", 0, 0) == "AEINRST", "a #rack overrides an #incomplete");
 
 	gcgCheck(positionsRead(prologue + ">a: AEINRST 8D RETINAS +sixtyfour 64\n") == 0, "a play whose score is not a number is refused");
 	gcgCheck(positionsRead(prologue + ">a: AEINRST 8D RETINAS +99999999999 64\n") == 0, "a play whose score outgrows an int is refused");

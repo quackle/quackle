@@ -13,6 +13,11 @@ PASS an exchange of more tiles than a rack holds is refused
 PASS an unused-tile bonus of more than a rack holds is refused
 PASS an over-full #incomplete is refused
 PASS an over-full #rack stops the read
+PASS an over-full #rack before any play is refused
+PASS a #rack in a file with no plays is read
+PASS a #rack before the first play lands on it
+PASS a #rack after a play lands on the next turn
+PASS a #rack overrides an #incomplete
 PASS a play whose score is not a number is refused
 PASS a play whose score outgrows an int is refused
 PASS an unused-tile bonus that is not a number is refused
