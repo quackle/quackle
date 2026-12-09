@@ -100,13 +100,13 @@ class GraphicalBoard : public BoardWithQuickEntry
 
 public:
 	GraphicalBoard(QWidget *parent = 0);
-	~GraphicalBoard();
+	~GraphicalBoard() override;
 
 	GraphicalBoardFrame *boardFrame() { return m_boardFrame; }
 
 protected slots:
 	virtual void expandToFullWidth();
-	virtual void resizeEvent(QResizeEvent *event);
+	void resizeEvent(QResizeEvent *event) override;
 
 private:
 	GraphicalBoardFrame *m_boardFrame;
@@ -119,7 +119,7 @@ class GraphicalBoardFrame : public View
 
 public:
 	GraphicalBoardFrame(QWidget *parent = 0);
-	~GraphicalBoardFrame();
+	~GraphicalBoardFrame() override;
 
 	static const double s_markOtherLengthMultiplier;
 	static const int s_highlightFactor = 125;
@@ -133,7 +133,7 @@ public:
 	static void staticDrawPosition(const Quackle::GamePosition &position, const QSize &size, QPixmap *pixmap);
 
 public slots:
-	virtual void positionChanged(const Quackle::GamePosition *position);
+	void positionChanged(const Quackle::GamePosition *position) override;
 	virtual void expandToSize(const QSize &maxSize);
 
 protected slots:
@@ -156,9 +156,9 @@ protected:
 	Quackle::Rack m_rack;
 	bool m_ignoreRack;
 
-	virtual void keyPressEvent(QKeyEvent *e);
-	virtual void paintEvent(QPaintEvent *event);
-	virtual void mousePressEvent(QMouseEvent *event);
+	void keyPressEvent(QKeyEvent *e) override;
+	void paintEvent(QPaintEvent *event) override;
+	void mousePressEvent(QMouseEvent *event) override;
 
 	virtual bool wantMousePressEvent(const QMouseEvent *event) const;
 
@@ -309,13 +309,13 @@ class MarkWidget : public TileWidget
 {
 public:
 	MarkWidget();
-	virtual ~MarkWidget();
+	~MarkWidget() override;
 
-	virtual void setSideLength(int sideLength);
-	virtual QColor tileColor();
-	virtual QColor letterTextColor();
-	virtual QFont letterFont();
-	virtual QString letterText();
+	void setSideLength(int sideLength) override;
+	QColor tileColor() override;
+	QColor letterTextColor() override;
+	QFont letterFont() override;
+	QString letterText() override;
 
 	void setRow(int row);
 	void setCol(int col);

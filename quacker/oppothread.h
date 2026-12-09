@@ -31,12 +31,12 @@ class QuackerDispatch : public QObject, public Quackle::ComputerDispatch
 
 public:
 	QuackerDispatch(QObject *parent = 0);
-	virtual ~QuackerDispatch();
+	~QuackerDispatch() override;
 
-	virtual bool shouldAbort() { return m_shouldAbort; }
+	bool shouldAbort() override { return m_shouldAbort; }
 	virtual void setShouldAbort(bool shouldAbort) { m_shouldAbort = shouldAbort; }
 
-	virtual void signalFractionDone(double fraction);
+	void signalFractionDone(double fraction) override;
 
 signals:
 	void fractionDone(double fractionDone);
@@ -51,7 +51,7 @@ class OppoThread : public QThread
 
 public:
 	OppoThread(QObject *parent = 0);
-	~OppoThread();
+	~OppoThread() override;
 
 	void setPosition(const Quackle::GamePosition &position);
 	const Quackle::GamePosition &position() const;
@@ -67,7 +67,7 @@ public:
 	const Quackle::MoveList &moves() const;
 
 protected:
-	void run();
+	void run() override;
 
 signals:
 	void fractionDone(double fraction, OppoThread *thread);

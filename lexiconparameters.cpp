@@ -43,12 +43,12 @@ const unsigned char gaddagLastSiblingBit = 0x80;
 class Quackle::V0LexiconInterpreter : public LexiconInterpreter
 {
 
-	virtual const char *loadDawg(ifstream &file, LexiconParameters &lexparams) { return lexparams.readDawgNodes(file); }
+	const char *loadDawg(ifstream &file, LexiconParameters &lexparams) override { return lexparams.readDawgNodes(file); }
 
-	virtual const char *loadGaddag(ifstream &file, LexiconParameters &lexparams) { return lexparams.readGaddagNodes(file); }
+	const char *loadGaddag(ifstream &file, LexiconParameters &lexparams) override { return lexparams.readGaddagNodes(file); }
 
-	virtual void dawgAt(const unsigned char *dawg, int index, unsigned int &p, Letter &letter, bool &t, bool &lastchild, bool &british,
-		int &playability) const
+	void dawgAt(const unsigned char *dawg, int index, unsigned int &p, Letter &letter, bool &t, bool &lastchild, bool &british,
+		int &playability) const override
 	{
 		index *= 7;
 		p = (dawg[index] << 16) + (dawg[index + 1] << 8) + (dawg[index + 2]);
@@ -61,13 +61,13 @@ class Quackle::V0LexiconInterpreter : public LexiconInterpreter
 
 		playability = (dawg[index + 4] << 16) + (dawg[index + 5] << 8) + (dawg[index + 6]);
 	}
-	virtual int versionNumber() const { return 0; }
+	int versionNumber() const override { return 0; }
 };
 
 class Quackle::V1LexiconInterpreter : public LexiconInterpreter
 {
 
-	virtual const char *loadDawg(ifstream &file, LexiconParameters &lexparams)
+	const char *loadDawg(ifstream &file, LexiconParameters &lexparams) override
 	{
 		unsigned char bytes[3];
 		file.get(); // skip past version byte
@@ -92,7 +92,7 @@ class Quackle::V1LexiconInterpreter : public LexiconInterpreter
 		return lexparams.readDawgNodes(file);
 	}
 
-	virtual const char *loadGaddag(ifstream &file, LexiconParameters &lexparams)
+	const char *loadGaddag(ifstream &file, LexiconParameters &lexparams) override
 	{
 		char hash[16];
 		file.get(); // skip past version byte
@@ -113,8 +113,8 @@ class Quackle::V1LexiconInterpreter : public LexiconInterpreter
 		return lexparams.readGaddagNodes(file);
 	}
 
-	virtual void dawgAt(const unsigned char *dawg, int index, unsigned int &p, Letter &letter, bool &t, bool &lastchild, bool &british,
-		int &playability) const
+	void dawgAt(const unsigned char *dawg, int index, unsigned int &p, Letter &letter, bool &t, bool &lastchild, bool &british,
+		int &playability) const override
 	{
 		index *= 7;
 		p = (dawg[index] << 16) + (dawg[index + 1] << 8) + (dawg[index + 2]);
@@ -127,7 +127,7 @@ class Quackle::V1LexiconInterpreter : public LexiconInterpreter
 		playability = (dawg[index + 4] << 16) + (dawg[index + 5] << 8) + (dawg[index + 6]);
 		t = (playability != 0);
 	}
-	virtual int versionNumber() const { return 1; }
+	int versionNumber() const override { return 1; }
 };
 
 LexiconParameters::LexiconParameters()

@@ -40,7 +40,7 @@ class BaseView : public QFrame
 
 public:
 	BaseView(QWidget *parent = 0);
-	virtual ~BaseView();
+	~BaseView() override;
 
 signals:
 	// tell user of a message, usually via status bar
@@ -53,7 +53,7 @@ class View : public BaseView
 
 public:
 	View(QWidget *parent = 0);
-	virtual ~View();
+	~View() override;
 
 signals:
 	// emit to alert the rest of the application to show this
@@ -101,7 +101,7 @@ class HistoryView : public BaseView
 
 public:
 	HistoryView(QWidget *parent = 0);
-	virtual ~HistoryView();
+	~HistoryView() override;
 
 signals:
 	// emit to alert the rest of the application to show this

@@ -48,15 +48,15 @@ public:
 class ScorePlusLeaveEvaluator : public Evaluator
 {
 public:
-	virtual ~ScorePlusLeaveEvaluator() {};
+	~ScorePlusLeaveEvaluator() override {};
 
 	// Evaluator that always returns a score+leave equity
-	virtual double equity(const GamePosition &position, const Move &move) const;
+	double equity(const GamePosition &position, const Move &move) const override;
 
-	virtual double playerConsideration(const GamePosition &position, const Move &move) const;
-	virtual double sharedConsideration(const GamePosition &position, const Move &move) const;
+	double playerConsideration(const GamePosition &position, const Move &move) const override;
+	double sharedConsideration(const GamePosition &position, const Move &move) const override;
 
-	virtual double leaveValue(const LetterString &leave) const;
+	double leaveValue(const LetterString &leave) const override;
 };
 
 }

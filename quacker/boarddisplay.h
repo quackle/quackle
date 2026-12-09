@@ -41,10 +41,10 @@ class BoardWithQuickEntry : public View
 
 public:
 	BoardWithQuickEntry(QWidget *parent = 0);
-	virtual ~BoardWithQuickEntry();
+	~BoardWithQuickEntry() override;
 
 public slots:
-	virtual void positionChanged(const Quackle::GamePosition *position);
+	void positionChanged(const Quackle::GamePosition *position) override;
 
 protected slots:
 	void setLocalCandidate(const Quackle::Move *candidate);
@@ -76,7 +76,7 @@ public:
 	TextBoard(QWidget *parent = 0);
 
 public slots:
-	virtual void positionChanged(const Quackle::GamePosition *position);
+	void positionChanged(const Quackle::GamePosition *position) override;
 
 private:
 	QTextEdit *m_textEdit;
@@ -90,7 +90,7 @@ signals:
 	void shiftReturnPressed();
 
 public:
-	virtual void keyPressEvent(QKeyEvent *e);
+	void keyPressEvent(QKeyEvent *e) override;
 };
 
 #endif

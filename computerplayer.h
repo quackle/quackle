@@ -58,10 +58,10 @@ class ScalingDispatch : public ComputerDispatch
 {
 public:
 	ScalingDispatch(ComputerDispatch *shadow, double scale, double addition);
-	virtual ~ScalingDispatch() {}
+	~ScalingDispatch() override {}
 
-	virtual bool shouldAbort();
-	virtual void signalFractionDone(double fractionDone);
+	bool shouldAbort() override;
+	void signalFractionDone(double fractionDone) override;
 
 private:
 	ComputerDispatch *m_shadow;
@@ -222,12 +222,12 @@ class StaticPlayer : public ComputerPlayer
 {
 public:
 	StaticPlayer();
-	virtual ~StaticPlayer();
+	~StaticPlayer() override;
 
-	virtual ComputerPlayer *clone() { return new StaticPlayer; }
+	ComputerPlayer *clone() override { return new StaticPlayer; }
 
-	virtual Move move();
-	virtual MoveList moves(int nmoves);
+	Move move() override;
+	MoveList moves(int nmoves) override;
 };
 
 }

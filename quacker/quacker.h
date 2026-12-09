@@ -78,9 +78,9 @@ class TopLevel : public QMainWindow
 
 public:
 	TopLevel(QWidget *parent = 0);
-	~TopLevel();
+	~TopLevel() override;
 
-	void closeEvent(QCloseEvent *closeEvent);
+	void closeEvent(QCloseEvent *closeEvent) override;
 
 	// returns text wrapped in an HTML tag to ensure dialog wrapping
 	static QString dialogText(const QString &text);

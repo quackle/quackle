@@ -35,11 +35,11 @@ class QuickEntryRack : public View
 
 public:
 	QuickEntryRack(QWidget *parent = 0);
-	virtual ~QuickEntryRack();
+	~QuickEntryRack() override;
 
 public slots:
-	virtual void positionChanged(const Quackle::GamePosition *position);
-	virtual void grabFocus();
+	void positionChanged(const Quackle::GamePosition *position) override;
+	void grabFocus() override;
 
 private slots:
 	void quickEditReturnPressed();
@@ -66,9 +66,9 @@ public slots:
 	virtual void setText(const Quackle::LetterString &text);
 
 protected:
-	void dragEnterEvent(QDragEnterEvent *event);
-	void dropEvent(QDropEvent *event);
-	void mousePressEvent(QMouseEvent *event);
+	void dragEnterEvent(QDragEnterEvent *event) override;
+	void dropEvent(QDropEvent *event) override;
+	void mousePressEvent(QMouseEvent *event) override;
 
 private:
 	QHBoxLayout *m_layout;

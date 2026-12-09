@@ -52,7 +52,7 @@ public:
 	Quackle::PlayerList players() const;
 
 public slots:
-	void accept();
+	void accept() override;
 
 protected:
 	void saveSettings();

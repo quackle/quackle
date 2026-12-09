@@ -36,12 +36,12 @@ class BRB : public View
 
 public:
 	BRB(WidgetFactory *widgetFactory, QWidget *parent = 0);
-	virtual ~BRB();
+	~BRB() override;
 	View *getBoardView() const;
 
 public slots:
-	virtual void positionChanged(const Quackle::GamePosition *position);
-	virtual void grabFocus();
+	void positionChanged(const Quackle::GamePosition *position) override;
+	void grabFocus() override;
 
 private:
 	View *m_boardDisplay;

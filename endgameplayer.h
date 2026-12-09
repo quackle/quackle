@@ -29,15 +29,15 @@ class EndgamePlayer : public ComputerPlayer
 {
 public:
 	EndgamePlayer();
-	virtual ~EndgamePlayer();
+	~EndgamePlayer() override;
 
-	virtual Move move();
-	virtual MoveList moves(int nmoves);
-	virtual ComputerPlayer *clone() { return new EndgamePlayer; }
+	Move move() override;
+	MoveList moves(int nmoves) override;
+	ComputerPlayer *clone() override { return new EndgamePlayer; }
 
-	virtual bool isUserVisible() const;
+	bool isUserVisible() const override;
 
-	virtual void setDispatch(ComputerDispatch *dispatch);
+	void setDispatch(ComputerDispatch *dispatch) override;
 
 private:
 	Endgame m_endgame;

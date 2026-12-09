@@ -28,14 +28,14 @@ class Preendgame : public ComputerPlayer
 {
 public:
 	Preendgame();
-	virtual ~Preendgame();
+	~Preendgame() override;
 
-	virtual Move move();
-	virtual MoveList moves(int nmoves);
-	virtual ComputerPlayer *clone() { return new Preendgame; }
+	Move move() override;
+	MoveList moves(int nmoves) override;
+	ComputerPlayer *clone() override { return new Preendgame; }
 
-	virtual bool isUserVisible() const;
-	virtual bool isSlow() const;
+	bool isUserVisible() const override;
+	bool isSlow() const override;
 
 	static int maximumTilesInBagToEngage();
 

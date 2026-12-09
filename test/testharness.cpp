@@ -1253,8 +1253,8 @@ public:
 	{
 	}
 
-	virtual bool shouldAbort() { return m_remaining-- <= 0; }
-	virtual void signalFractionDone(double) {}
+	bool shouldAbort() override { return m_remaining-- <= 0; }
+	void signalFractionDone(double) override {}
 
 private:
 	int m_remaining;

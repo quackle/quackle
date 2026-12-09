@@ -30,12 +30,12 @@ class NoteEditor : public View
 
 public:
 	NoteEditor(QWidget *parent = 0);
-	virtual ~NoteEditor();
+	~NoteEditor() override;
 
-	virtual QSize sizeHint() const;
+	QSize sizeHint() const override;
 
 public slots:
-	virtual void positionChanged(const Quackle::GamePosition *position);
+	void positionChanged(const Quackle::GamePosition *position) override;
 
 protected slots:
 	virtual void showNote(const UVString &note);

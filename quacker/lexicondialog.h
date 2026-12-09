@@ -41,8 +41,8 @@ class LexiconDialog : public QDialog
 
 public:
 	LexiconDialog(QWidget *parent = 0, const QString &originalName = QString());
-	~LexiconDialog();
-	virtual void accept();
+	~LexiconDialog() override;
+	void accept() override;
 
 	bool itemWasDeleted() { return m_deleted; };
 	const QString &lexiconName() { return m_finalLexiconName; };

@@ -31,10 +31,10 @@ class BagDisplay : public View
 
 public:
 	BagDisplay(QWidget *parent = 0);
-	virtual ~BagDisplay();
+	~BagDisplay() override;
 
 public slots:
-	virtual void positionChanged(const Quackle::GamePosition *position);
+	void positionChanged(const Quackle::GamePosition *position) override;
 
 protected slots:
 	virtual void showTiles(const Quackle::LongLetterString &tiles);

@@ -30,12 +30,12 @@ class DictImplementation : public Dict::Querier
 {
 public:
 	DictImplementation();
-	virtual ~DictImplementation();
+	~DictImplementation() override;
 
-	virtual Dict::WordList query(const QString &query, int flags = None);
-	virtual QString alphagram(const QString &letters) const;
-	virtual bool isBritish(const Quackle::LetterString &word);
-	virtual bool isLoaded() const;
+	Dict::WordList query(const QString &query, int flags = None) override;
+	QString alphagram(const QString &letters) const override;
+	bool isBritish(const Quackle::LetterString &word) override;
+	bool isLoaded() const override;
 
 private:
 	Quackle::Generator m_generator;

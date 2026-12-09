@@ -29,14 +29,14 @@ class Resolvent : public ComputerPlayer
 {
 public:
 	Resolvent();
-	virtual ~Resolvent();
+	~Resolvent() override;
 
-	virtual Move move();
-	virtual MoveList moves(int nmoves);
-	virtual ComputerPlayer *clone() { return new Resolvent; }
+	Move move() override;
+	MoveList moves(int nmoves) override;
+	ComputerPlayer *clone() override { return new Resolvent; }
 
-	virtual bool isSlow() const;
-	virtual bool isUserVisible() const;
+	bool isSlow() const override;
+	bool isUserVisible() const override;
 };
 
 inline bool Resolvent::isUserVisible() const
@@ -48,32 +48,32 @@ class InferringPlayer : public Resolvent
 {
 public:
 	InferringPlayer();
-	virtual ~InferringPlayer();
-	virtual ComputerPlayer *clone() { return new InferringPlayer; }
+	~InferringPlayer() override;
+	ComputerPlayer *clone() override { return new InferringPlayer; }
 };
 
 class TorontoPlayer : public Resolvent
 {
 public:
 	TorontoPlayer();
-	virtual ~TorontoPlayer();
-	virtual ComputerPlayer *clone() { return new TorontoPlayer; }
+	~TorontoPlayer() override;
+	ComputerPlayer *clone() override { return new TorontoPlayer; }
 };
 
 class FiveMinutePlayer : public Resolvent
 {
 public:
 	FiveMinutePlayer();
-	virtual ~FiveMinutePlayer();
-	virtual ComputerPlayer *clone() { return new FiveMinutePlayer; }
+	~FiveMinutePlayer() override;
+	ComputerPlayer *clone() override { return new FiveMinutePlayer; }
 };
 
 class TwentySecondPlayer : public Resolvent
 {
 public:
 	TwentySecondPlayer();
-	virtual ~TwentySecondPlayer();
-	virtual ComputerPlayer *clone() { return new TwentySecondPlayer; }
+	~TwentySecondPlayer() override;
+	ComputerPlayer *clone() override { return new TwentySecondPlayer; }
 };
 
 }

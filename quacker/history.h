@@ -42,10 +42,10 @@ class History : public HistoryView
 
 public:
 	History(QWidget *parent = 0);
-	virtual ~History() {}
+	~History() override {}
 
 public slots:
-	virtual void historyChanged(const Quackle::History &history);
+	void historyChanged(const Quackle::History &history) override;
 
 private slots:
 	void itemActivated(QTableWidgetItem *item);

@@ -29,13 +29,13 @@ class BoardSetup : public View
 
 public:
 	BoardSetup(QWidget *parent = 0);
-	~BoardSetup() {};
+	~BoardSetup() override {};
 
 	BoardSetupFrame *boardFrame() { return m_boardFrame; }
 
 protected slots:
 	virtual void expandToFullWidth();
-	virtual void resizeEvent(QResizeEvent *event);
+	void resizeEvent(QResizeEvent *event) override;
 
 private:
 	BoardSetupFrame *m_boardFrame;
@@ -49,21 +49,21 @@ class BoardSetupFrame : public GraphicalBoardFrame
 
 public:
 	BoardSetupFrame(QWidget *parent = 0);
-	~BoardSetupFrame();
+	~BoardSetupFrame() override;
 	void setBoard(const Quackle::Board &board);
 	void setSymmetry(bool horizontal, bool vertical, bool diagonal);
 	void parametersChanged();
 
 public slots:
-	virtual void positionChanged(const Quackle::GamePosition * /* position */) {};
+	void positionChanged(const Quackle::GamePosition * /* position */) override {};
 
 protected slots:
-	virtual void tileClicked(const QSize &tileLocation, const QMouseEvent *event);
+	void tileClicked(const QSize &tileLocation, const QMouseEvent *event) override;
 
 protected:
-	virtual void keyPressEvent(QKeyEvent * /* e */) {};
+	void keyPressEvent(QKeyEvent * /* e */) override {};
 
-	virtual bool wantMousePressEvent(const QMouseEvent *event) const;
+	bool wantMousePressEvent(const QMouseEvent *event) const override;
 
 private:
 	bool horizontalSymmetry;

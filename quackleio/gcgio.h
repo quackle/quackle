@@ -28,13 +28,13 @@ class GCGIO : public Logania
 {
 public:
 	GCGIO();
-	~GCGIO() {};
+	~GCGIO() override {};
 
 	virtual Quackle::Game *read(const QString &filename, int flags);
-	virtual Quackle::Game *read(QTextStream &stream, int flags);
-	virtual bool canRead(QTextStream &stream) const;
-	virtual void write(const Quackle::Game &game, QTextStream &stream);
-	virtual QString filter() const;
+	Quackle::Game *read(QTextStream &stream, int flags) override;
+	bool canRead(QTextStream &stream) const override;
+	void write(const Quackle::Game &game, QTextStream &stream) override;
+	QString filter() const override;
 
 private:
 	bool readSignedInt(const QString &intString, int *value) const;

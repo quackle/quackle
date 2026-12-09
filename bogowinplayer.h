@@ -29,14 +29,14 @@ class SmartBogowin : public ComputerPlayer
 {
 public:
 	SmartBogowin();
-	virtual ~SmartBogowin();
+	~SmartBogowin() override;
 
-	virtual Move move();
-	virtual MoveList moves(int nmoves);
-	virtual ComputerPlayer *clone() { return new SmartBogowin; }
+	Move move() override;
+	MoveList moves(int nmoves) override;
+	ComputerPlayer *clone() override { return new SmartBogowin; }
 
-	virtual bool isSlow() const;
-	virtual bool isUserVisible() const;
+	bool isSlow() const override;
+	bool isUserVisible() const override;
 	virtual double bogopoints(Move &move);
 
 protected:

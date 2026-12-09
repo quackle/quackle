@@ -78,9 +78,9 @@ class InputValidator : public QValidator
 
 public:
 	InputValidator(QObject *parent = 0);
-	~InputValidator();
+	~InputValidator() override;
 
-	QValidator::State validate(QString &, int &) const;
+	QValidator::State validate(QString &, int &) const override;
 };
 
 class Letterbox : public QMainWindow
@@ -89,12 +89,12 @@ class Letterbox : public QMainWindow
 
 public:
 	Letterbox(QWidget *parent, QAction *preferencesAction, ListerDialog *listerDialog);
-	~Letterbox();
+	~Letterbox() override;
 
 	static Letterbox *self();
 
 	bool tryToClose();
-	void closeEvent(QCloseEvent *closeEvent);
+	void closeEvent(QCloseEvent *closeEvent) override;
 
 	// make alphagram
 	QString alphagram(const QString &word);
@@ -287,9 +287,9 @@ class WordView : public QTextEdit, public HTMLRepresentation
 
 public:
 	WordView(QWidget *parent = 0);
-	virtual ~WordView();
+	~WordView() override;
 
-	virtual void htmlUpdated(ContentType type);
+	void htmlUpdated(ContentType type) override;
 };
 
 #endif

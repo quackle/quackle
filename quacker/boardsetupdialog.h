@@ -38,9 +38,9 @@ class BoardSetupDialog : public QDialog
 
 public:
 	BoardSetupDialog(QWidget *parent = 0);
-	~BoardSetupDialog();
-	virtual void accept();
-	virtual void reject();
+	~BoardSetupDialog() override;
+	void accept() override;
+	void reject() override;
 
 protected slots:
 	void parametersChanged(int unused);

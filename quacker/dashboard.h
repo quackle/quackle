@@ -69,10 +69,10 @@ class Dashboard : public HistoryView
 
 public:
 	Dashboard(QWidget *parent = 0);
-	virtual ~Dashboard();
+	~Dashboard() override;
 
 public slots:
-	virtual void historyChanged(const Quackle::History &history);
+	void historyChanged(const Quackle::History &history) override;
 
 protected:
 	QList<PlayerBrief *> m_briefs;

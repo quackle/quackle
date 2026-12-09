@@ -33,28 +33,28 @@ public:
 class TextFactory : public WidgetFactory
 {
 public:
-	virtual ~TextFactory() {};
-	virtual View *createBoardDisplay();
-	virtual View *createRackDisplay();
-	virtual View *createBagDisplay();
+	~TextFactory() override {};
+	View *createBoardDisplay() override;
+	View *createRackDisplay() override;
+	View *createBagDisplay() override;
 };
 
 class GraphicalFactory : public WidgetFactory
 {
 public:
-	virtual ~GraphicalFactory() {};
-	virtual View *createBoardDisplay();
-	virtual View *createRackDisplay();
-	virtual View *createBagDisplay();
+	~GraphicalFactory() override {};
+	View *createBoardDisplay() override;
+	View *createRackDisplay() override;
+	View *createBagDisplay() override;
 };
 
 class BoardSetupFactory : public WidgetFactory
 {
 public:
-	virtual ~BoardSetupFactory() {};
-	virtual View *createBoardDisplay();
-	virtual View *createRackDisplay();
-	virtual View *createBagDisplay();
+	~BoardSetupFactory() override {};
+	View *createBoardDisplay() override;
+	View *createRackDisplay() override;
+	View *createBagDisplay() override;
 };
 
 #endif

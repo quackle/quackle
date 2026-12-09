@@ -35,7 +35,7 @@ class SimViewer : public QDialog
 public:
 	SimViewer(QWidget *parent = 0);
 
-	virtual QSize sizeHint() const;
+	QSize sizeHint() const override;
 
 public slots:
 	void setSimulator(const Quackle::Simulator &simulator);

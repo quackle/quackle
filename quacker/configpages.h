@@ -31,8 +31,8 @@ class LetterboxPage : public ConfigPage
 public:
 	LetterboxPage(QWidget *parent = 0);
 
-	virtual void readConfig();
-	virtual void writeConfig();
+	void readConfig() override;
+	void writeConfig() override;
 
 private:
 	QSpinBox *m_baseSpin;
@@ -44,8 +44,8 @@ class InterfacePage : public ConfigPage
 public:
 	InterfacePage(QWidget *parent = 0);
 
-	virtual void readConfig();
-	virtual void writeConfig();
+	void readConfig() override;
+	void writeConfig() override;
 
 private:
 	QCheckBox *m_vowelFirstCheck;

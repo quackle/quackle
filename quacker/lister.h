@@ -49,7 +49,7 @@ public:
 	};
 
 	ListerDialog(QWidget *parent, const QString &settingsGroup, const QString &appName = QString(), int flags = FullLister);
-	~ListerDialog();
+	~ListerDialog() override;
 
 	// use this for modal running! settingsGroup is like "letterbox"
 	static QString run(QWidget *parent, const QString &settingsGroup, const QString &appName = QString(), int flags = FullLister);
@@ -88,7 +88,7 @@ public slots:
 
 	QString windowTitleWithAppName(const QString &windowTitle);
 
-	void accept();
+	void accept() override;
 
 protected:
 	Dict::WordList m_wordList;
@@ -152,7 +152,7 @@ public:
 	RegexFilter(ListerDialog *dialog);
 
 public slots:
-	virtual void apply();
+	void apply() override;
 
 private:
 	QLineEdit *m_lineEdit;
@@ -166,9 +166,9 @@ public:
 	PlayabilityFilter(ListerDialog *dialog);
 
 public slots:
-	virtual void apply();
-	virtual void saveSettings(QSettings *settings);
-	virtual void loadSettings(QSettings *settings);
+	void apply() override;
+	void saveSettings(QSettings *settings) override;
+	void loadSettings(QSettings *settings) override;
 
 private:
 	QSpinBox *m_minRankSpinner;
@@ -183,9 +183,9 @@ public:
 	NumAnagramsFilter(ListerDialog *dialog);
 
 public slots:
-	virtual void apply();
-	virtual void saveSettings(QSettings *settings);
-	virtual void loadSettings(QSettings *settings);
+	void apply() override;
+	void saveSettings(QSettings *settings) override;
+	void loadSettings(QSettings *settings) override;
 
 private:
 	QSpinBox *m_twlAnagramsSpinner;
@@ -200,7 +200,7 @@ public:
 	KeepBritishFilter(ListerDialog *dialog);
 
 public slots:
-	virtual void apply();
+	void apply() override;
 };
 
 #endif

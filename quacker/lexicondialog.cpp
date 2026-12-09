@@ -31,7 +31,7 @@
 class FileNameValidator : public QValidator
 {
 public:
-	virtual State validate(QString &input, int &pos) const
+	State validate(QString &input, int &pos) const override
 	{
 		for (QString::ConstIterator i = input.begin(); i != input.end(); ++i)
 			if (*i == '/' || *i == '?' || *i == '\\' || *i == '*')
