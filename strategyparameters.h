@@ -42,7 +42,7 @@ public:
 	double tileWorth(Letter letter) const;
 	double vcPlace(int start, int length, int consbits);
 	double bogowin(int lead, int unseen, int blanks);
-	double superleave(LetterString leave);
+	double superleave(const LetterString &leave) const;
 
 protected:
 	bool loadSyn2(const string &filename);
@@ -142,11 +142,12 @@ inline double StrategyParameters::bogowin(int lead, int unseen, int /* blanks */
 	return m_bogowin[lead + 300][unseen];
 }
 
-inline double StrategyParameters::superleave(LetterString leave)
+inline double StrategyParameters::superleave(const LetterString &leave) const
 {
 	if (leave.length() == 0)
 		return 0.0;
-	return m_superleaves[leave];
+	const SuperLeavesMap::const_iterator it = m_superleaves.find(leave);
+	return it != m_superleaves.end() ? it->second : 0.0;
 }
 
 }
