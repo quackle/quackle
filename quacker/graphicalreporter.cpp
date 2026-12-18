@@ -39,6 +39,16 @@ const char *kHtmlHeader = "<html>\n"
 
 using namespace std;
 
+// A gcg names the players, and the name lands in an image filename and in the href that points at
+// it. Keep it to characters that cannot leave the output directory or close an HTML attribute.
+static QString filenameSafe(const QString &text)
+{
+	QString ret;
+	for (const QChar &c : text)
+		ret += (c.isLetterOrNumber() || c == '_' || c == '-') ? c : QChar('_');
+	return ret;
+}
+
 GraphicalReporter::GraphicalReporter(const QString &outputDirectory, bool generateImages)
 	: m_output(outputDirectory), m_generateImages(generateImages)
 {
@@ -75,7 +85,7 @@ void GraphicalReporter::reportPosition(const Quackle::GamePosition &position, Qu
 		if (!position.gameOver())
 		{
 			title = GraphicalBoard::tr("<h2>%1: Turn %2</h2>")
-						.arg(QuackleIO::Util::uvStringToQString(position.currentPlayer().name()))
+						.arg(QuackleIO::Util::uvStringToQString(position.currentPlayer().name()).toHtmlEscaped())
 						.arg(position.turnNumber());
 		}
 		else
@@ -93,7 +103,7 @@ void GraphicalReporter::reportPosition(const Quackle::GamePosition &position, Qu
 
 			const QString filebasename = QString("%1-%2-position.png")
 											 .arg(position.turnNumber())
-											 .arg(QuackleIO::Util::uvStringToQString(position.currentPlayer().name()));
+											 .arg(filenameSafe(QuackleIO::Util::uvStringToQString(position.currentPlayer().name())));
 			const QString filename = makeFilename(filebasename);
 
 			if (image.save(filename, "PNG"))
@@ -133,7 +143,7 @@ void GraphicalReporter::reportPosition(const Quackle::GamePosition &position, Qu
 			m_indexStream << "&nbsp;";
 		m_indexStream << "</td>";
 
-		m_indexStream << "<td>" << QuackleIO::Util::uvStringToQString((*it).name()) << "</td>"
+		m_indexStream << "<td>" << QuackleIO::Util::uvStringToQString((*it).name()).toHtmlEscaped() << "</td>"
 					  << "<td>"
 					  << QuackleIO::Util::sanitizeUserVisibleLetterString(QuackleIO::Util::uvStringToQString((*it).rack().toString()))
 					  << "</td>"
@@ -180,7 +190,7 @@ void GraphicalReporter::reportPosition(const Quackle::GamePosition &position, Qu
 
 					const QString filebasename = QString("%1-%2-%3-%4.png")
 													 .arg(position.turnNumber())
-													 .arg(QuackleIO::Util::uvStringToQString(position.currentPlayer().name()))
+													 .arg(filenameSafe(QuackleIO::Util::uvStringToQString(position.currentPlayer().name())))
 													 .arg(QuackleIO::Util::letterStringToQString((*it).displayTiles()))
 													 .arg(QuackleIO::Util::uvStringToQString((*it).positionString()));
 					const QString filename = makeFilename(filebasename);
