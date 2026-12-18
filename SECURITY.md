@@ -17,10 +17,23 @@ people:
 - **`data/lexica/copyrights.txt`** -- the copyright line and logo filename for
   each dictionary, so it arrives with one. Its text reaches two labels and the
   About dialog, and its logo field names a file to load.
+- **`data/strategy/<lexicon>/*`** -- the leave values and heuristics for a
+  dictionary, keyed by its name, so they arrive with one too. Bounded at load;
+  see `StrategyParameters`.
+- **`data/alphabets/*.quackle_alphabet`** -- which letters exist, what they score
+  and how many of each, picked by name in Preferences. The alphabet drives
+  `AlphabetParameters::encode`, so it decides what the tile fields of every other
+  format can become.
 
-Everything else in `data/` (alphabets, board layouts, strategy files) ships with
-the app. Treat it as trusted until somebody adds a way to point at a downloaded
-one.
+A lexicon is the unit that gets downloaded, and the rest arrive inside it: the
+same zip that carries a `.dawg` and a `.gaddag` carries a `strategy/<lexicon>/`
+directory, and an alphabet when the language is one the app does not ship. And
+`DataManager::findDataFile` looks in the user data directory before the app's, so
+dropping the lot in is all it takes to install.
+
+Board layouts are the exception: they live in `QSettings`, written by the app
+into the user's own registry or plist, and nothing reads a board from a file.
+Treat them as trusted.
 
 ## What counts as a security bug
 
@@ -37,7 +50,8 @@ memory location**. A score that overflows an `int` is a wrong number. The same
 overflow reaching an array index, a `resize`, or an allocation size is the first
 category. As of this writing no score, spread, or turn number in the tree
 reaches an index or an allocation size, and the only raw memory writes are in
-`fixedstring.h` and `LexiconParameters`, both bounds-checked.
+`fixedstring.h`, `LexiconParameters` and the loaders in `StrategyParameters`,
+all bounds-checked.
 
 One category sits outside that test, because it leaves the process: Quackle
 writes files and widget text that something else interprets. A game report is
@@ -74,6 +88,18 @@ malformed file reaches an engine assumption, ask:
 - **`GCGIO::read`** bounds every field where it enters, refuses a file that
   names no player, and refuses a line that would use a position before one
   exists.
+- **A rack carries no designated blank.** A blank already played as a letter is
+  that letter plus `QUACKLE_BLANK_OFFSET`, while a rack's letters are indices
+  into arrays that stop at the alphabet's last letter --
+  `Generator::findstaticbest` counts `rack().tiles()` straight into `m_counts`.
+  The gcg reader is where a lowercase rack letter becomes the blank it is.
+- **`StrategyParameters`** bounds every index a strategy file picks: a
+  superleave's length against `LetterString`'s capacity, a bogowin row and
+  column against its table, and a syn2 or worths letter against the tiles a rack
+  can hold. `loadVcPlace` was the only one that already did.
+- **`FlexibleAlphabetParameters`** refuses an alphabet of more than
+  `QUACKLE_MAXIMUM_ALPHABET_SIZE` letters, which is what a `Letter` indexes, what
+  a `LetterBitset` holds, and what a blank's offset is added to.
 - **Generated markup escapes the game's own text.** The report writer escapes
   player names into its HTML and reduces them to filename-safe characters for
   the images it writes beside it; the sites that build rich text for a `QLabel`
@@ -102,7 +128,7 @@ ninja libquackle_test makegaddag
 python3 test/regression/run_regression.py
 ```
 
-Two levers in it are specifically about malformed input:
+The levers in it that are specifically about malformed input:
 
 - **`--mode=gcgfiles`** asserts *what* the reader does with a given shape of bad
   input -- refused outright, or read up to the bad line. Cases are spelled out
@@ -111,8 +137,11 @@ Two levers in it are specifically about malformed input:
   asserts only that doing so is survivable. Drop a file in; no golden to
   re-record. This is where a minimized crasher goes. See that directory's
   README.
+- **`--mode=lexiconfiles`** and **`--mode=strategyfiles`** write a candidate
+  lexicon or strategy file into a temp directory and assert which ones load. A
+  bound added to a loader belongs here.
 
-Add `-DQUACKLE_HARDEN_CONTAINERS=ON` to either. It turns `back()` on an empty
+Add `-DQUACKLE_HARDEN_CONTAINERS=ON` to any of them. It turns `back()` on an empty
 container and an out-of-range `operator[]` into deterministic aborts, which
 matters because **ASan catches those only by luck**: reading the end of a live
 container touches mapped memory, so there is no shadow byte to trip over. The
@@ -193,3 +222,9 @@ Out of scope by the test above; do not "fix" these without asking.
   reading the same file is not.
 - `#title` with nothing after it takes `"#title"` as the title, because
   `QString::right` with a negative count returns the whole string.
+- `BoardParameters::Deserialize` reads a width and height and then fills
+  `m_letterMultipliers` to them, which are `QUACKLE_MAXIMUM_BOARD_SIZE` square.
+  The only caller reads a `qUncompress`ed blob out of `QSettings` that the app
+  itself wrote, and the Board Setup dialog offers no size outside the range, so
+  an over-size board needs write access to the registry or the plist. Worth
+  bounding the day a board arrives from a file.
