@@ -112,6 +112,18 @@ bool FlexibleAlphabetParameters::load(const QString &filename)
 		}
 		else
 		{
+			// A letter is an index into arrays of
+			// QUACKLE_FIRST_LETTER + QUACKLE_MAXIMUM_ALPHABET_SIZE and a bit in a
+			// LetterBitset, and its blank counterpart is the letter plus
+			// QUACKLE_BLANK_OFFSET, which has to stay inside a char.
+			if (letter > QUACKLE_FIRST_LETTER + QUACKLE_MAXIMUM_ALPHABET_SIZE - 1)
+			{
+				UVcerr << "Refusing alphabet " << QuackleIO::Util::qstringToString(filename) << ": more than "
+					   << QUACKLE_MAXIMUM_ALPHABET_SIZE << " letters" << std::endl;
+				file.close();
+				return false;
+			}
+
 			const UVString blankTextUV = QuackleIO::Util::qstringToString(blankText);
 
 			setLetterParameter(letter, Quackle::LetterParameter(letter, textUV, blankTextUV, score, count, isVowel));
