@@ -186,6 +186,7 @@ void Settings::createGUI()
 	m_logoLabel->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
 	m_copyrightLabel = new QLabel();
 	m_copyrightLabel->setWordWrap(true);
+	m_copyrightLabel->setTextFormat(Qt::PlainText);
 	m_naspaLinkLabel = new QLabel(tr("<a href=\"https://www.scrabbleplayers.org\">www.scrabbleplayers.org</a>"));
 	m_naspaLinkLabel->setOpenExternalLinks(true);
 	m_naspaLinkLabel->setVisible(false);

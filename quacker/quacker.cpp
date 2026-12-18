@@ -325,7 +325,7 @@ void TopLevel::setCandidateMove(const Quackle::Move *move, bool *carryOnPtr)
 					if (!validifiable)
 					{
 						carryOn = askToCarryOn(tr("%1 would need an impossible rack to make play %2; make play anyway?")
-								.arg(QuackleIO::Util::uvStringToQString(m_game->currentPosition().currentPlayer().name()))
+								.arg(QuackleIO::Util::uvStringToQString(m_game->currentPosition().currentPlayer().name()).toHtmlEscaped())
 								.arg(QuackleIO::Util::moveToDetailedString(prettiedMove)));
 					}
 					else
@@ -337,7 +337,7 @@ void TopLevel::setCandidateMove(const Quackle::Move *move, bool *carryOnPtr)
 				{
 					QMessageBox mb(QMessageBox::Question, tr("Verify Play"),
 						tr("%1's rack does not include all tiles in %2; make play anyway?")
-							.arg(QuackleIO::Util::uvStringToQString(m_game->currentPosition().currentPlayer().name()))
+							.arg(QuackleIO::Util::uvStringToQString(m_game->currentPosition().currentPlayer().name()).toHtmlEscaped())
 							.arg(QuackleIO::Util::moveToDetailedString(prettiedMove)));
 					QPushButton *mb_yes = mb.addButton(QMessageBox::Yes);
 					mb.addButton(QMessageBox::No);
@@ -2313,7 +2313,7 @@ void TopLevel::showAscii()
 
 	QMessageBox msgBox(this);
 	msgBox.setWindowTitle(tr("Plaintext board - Quackle"));
-	msgBox.setText(QString("<pre>%1</pre>").arg(text));
+	msgBox.setText(QString("<pre>%1</pre>").arg(text.toHtmlEscaped()));
 	QAbstractButton *writeButton = msgBox.addButton(tr("&Write to file"), QMessageBox::ActionRole);
 	QAbstractButton *clipboardButton = msgBox.addButton(tr("Copy to clip&board"), QMessageBox::ActionRole);
 	msgBox.addButton(tr("&OK"), QMessageBox::RejectRole);
@@ -2440,7 +2440,7 @@ void TopLevel::about()
 				line = line.mid(0, endPos);
 				// Only include lines with a copyright (the word or the symbol) in them
 				if (line.indexOf("copyright", 0, Qt::CaseInsensitive) != -1 || line.indexOf(QChar(0xA9)) != -1)
-					creditsText += "<li>" + line + "</li>";
+					creditsText += "<li>" + line.toHtmlEscaped() + "</li>";
 			}
 			line = strm.readLine();
 		}

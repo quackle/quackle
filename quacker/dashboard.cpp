@@ -43,7 +43,7 @@ PlayerBrief::PlayerBrief()
 void PlayerBrief::setPlayer(const Quackle::Player &player)
 {
 	QString nameText = (m_isCurrent ? "<b>%1</b>" : "%1");
-	nameText = nameText.arg(QuackleIO::Util::uvStringToQString(player.name()));
+	nameText = nameText.arg(QuackleIO::Util::uvStringToQString(player.name()).toHtmlEscaped());
 
 	if (m_winnerStatus == Winner || m_winnerStatus == Cowinner)
 	{
