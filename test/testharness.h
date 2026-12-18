@@ -93,6 +93,10 @@ public:
 	// nonzero on failure.
 	void lexiconFiles();
 
+	// Checks that malformed strategy files are refused at load. Exits nonzero on
+	// failure.
+	void strategyFiles();
+
 	// Checks that malformed gcg files are refused at read. Exits nonzero on
 	// failure.
 	void gcgFiles();

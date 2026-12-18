@@ -1,0 +1,15 @@
+PASS a well-formed superleaves file is accepted
+PASS a leave that fills a LetterString is accepted
+PASS a superleaves file whose leave outgrows a LetterString is refused
+PASS a well-formed bogowin file is accepted
+PASS a bogowin file naming more unseen tiles than its table holds is refused
+PASS a bogowin file naming a lead past its table is refused
+PASS a bogowin file naming a lead that would overflow the row is refused
+PASS a well-formed worths file is accepted
+PASS a worths file naming the blank is accepted
+PASS a worths file naming a played blank stops the read
+PASS a well-formed syn2 file is accepted
+PASS a syn2 file naming two blanks is accepted
+PASS a syn2 file naming a played blank stops the read
+PASS the real strategy files load again after all of that
+all strategy file checks passed

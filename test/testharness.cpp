@@ -115,6 +115,7 @@ const char *usage = "Optional arguments:\n"
 					"       'sim' checks the simulator's accumulators.\n"
 					"       'fixedstring' checks the LetterString capacity invariant.\n"
 					"       'lexiconfiles' checks that malformed lexicon files are refused.\n"
+					"       'strategyfiles' checks that malformed strategy files are refused.\n"
 					"       'gcgfiles' checks that malformed gcg files are refused.\n"
 					"       'gcgcorpus' reads every gcg in positions/malformed.\n"
 					"--position=game.gcg; this option can be repeated to specify positions\n"
@@ -242,6 +243,8 @@ void TestHarness::executeFromArguments()
 		fixedStringBounds();
 	else if (mode == "lexiconfiles")
 		lexiconFiles();
+	else if (mode == "strategyfiles")
+		strategyFiles();
 	else if (mode == "gcgfiles")
 		gcgFiles();
 	else if (mode == "gcgcorpus")
@@ -1539,7 +1542,7 @@ string wellFormedGaddag(char hashByte)
 	return gaddagHeader(hashByte) + gaddagNode(1, QUACKLE_GADDAG_SEPARATOR, false, true) + gaddagNode(0, QUACKLE_FIRST_LETTER, true, true);
 }
 
-string writeLexiconFile(const QString &path, const string &contents)
+string writeTestFile(const QString &path, const string &contents)
 {
 	const string filename = QuackleIO::Util::qstringToStdString(path);
 	ofstream out(filename.c_str(), ios::out | ios::binary);
@@ -1550,13 +1553,13 @@ string writeLexiconFile(const QString &path, const string &contents)
 
 bool dawgLoads(Quackle::LexiconParameters *lexicon, const QString &dir, const string &contents)
 {
-	lexicon->loadDawg(writeLexiconFile(dir + "/candidate.dawg", contents));
+	lexicon->loadDawg(writeTestFile(dir + "/candidate.dawg", contents));
 	return lexicon->hasDawg();
 }
 
 bool gaddagLoads(Quackle::LexiconParameters *lexicon, const QString &dir, const string &contents)
 {
-	lexicon->loadGaddag(writeLexiconFile(dir + "/candidate.gaddag", contents));
+	lexicon->loadGaddag(writeTestFile(dir + "/candidate.gaddag", contents));
 	return lexicon->hasGaddag();
 }
 
@@ -1641,6 +1644,111 @@ void TestHarness::lexiconFiles()
 	}
 
 	UVcout << "all lexicon file checks passed" << endl;
+}
+
+namespace
+{
+
+int strategyFailures = 0;
+
+void strategyCheck(bool condition, const char *what)
+{
+	UVcout << (condition ? "PASS" : "FAIL") << " " << what << endl;
+	if (!condition)
+		++strategyFailures;
+}
+
+// One superleaves record: the leave's length, its letters, then its value as a
+// fraction byte and an integer byte, which the loader reads as
+// (integer * 256 + fraction) / 256 - 128.
+string superleavesRecord(unsigned char length, const string &letters, unsigned char valueInteger)
+{
+	string record(1, (char)length);
+	record += letters;
+	record += (char)0;
+	record += (char)valueInteger;
+	return record;
+}
+
+// Writes one file of a candidate lexicon's strategy directory and loads from it,
+// clearing what an earlier check left so each one stands alone. The files not
+// written fall back to the shipped lexicon's, so a check asserts only on the
+// file it wrote.
+void loadStrategy(Quackle::StrategyParameters *strategy, const QString &dir, const QString &file, const string &contents)
+{
+	const QString candidate = dir + "/strategy/candidate";
+	for (const QString &stale : QDir(candidate).entryList(QDir::Files))
+		QFile::remove(candidate + "/" + stale);
+
+	writeTestFile(candidate + "/" + file, contents);
+	strategy->initialize("candidate");
+}
+
+}
+
+void TestHarness::strategyFiles()
+{
+	Quackle::StrategyParameters *strategy = m_dataManager.strategyParameters();
+
+	QTemporaryDir temp;
+	if (!temp.isValid() || !QDir().mkpath(temp.path() + "/strategy/candidate"))
+	{
+		UVcout << "FAIL could not create a temp directory for the test files" << endl;
+		exit(1);
+	}
+	const QString dir = temp.path();
+
+	const string realUserDataDirectory = m_dataManager.userDataDirectory();
+	m_dataManager.setUserDataDirectory(QuackleIO::Util::qstringToStdString(dir));
+
+	const Quackle::Letter a = QUACKLE_FIRST_LETTER;
+	const Quackle::Letter b = QUACKLE_FIRST_LETTER + 1;
+
+	Quackle::LetterString leaveA;
+	leaveA += a;
+
+	loadStrategy(strategy, dir, "superleaves", superleavesRecord(1, string(1, (char)a), 130));
+	strategyCheck(strategy->hasSuperleaves() && strategy->superleave(leaveA) == 2.0, "a well-formed superleaves file is accepted");
+	loadStrategy(strategy, dir, "superleaves",
+		superleavesRecord((unsigned char)Quackle::LetterString::maxSize, string(Quackle::LetterString::maxSize, (char)a), 130));
+	strategyCheck(strategy->hasSuperleaves(), "a leave that fills a LetterString is accepted");
+	loadStrategy(strategy, dir, "superleaves", superleavesRecord(0xFF, string(0xFF, (char)a), 130));
+	strategyCheck(!strategy->hasSuperleaves(), "a superleaves file whose leave outgrows a LetterString is refused");
+
+	loadStrategy(strategy, dir, "bogowin", "0 1 0.5\n");
+	strategyCheck(strategy->hasBogowin() && strategy->bogowin(0, 1, 0) == 0.5, "a well-formed bogowin file is accepted");
+	loadStrategy(strategy, dir, "bogowin", "0 94 0.5\n");
+	strategyCheck(!strategy->hasBogowin(), "a bogowin file naming more unseen tiles than its table holds is refused");
+	loadStrategy(strategy, dir, "bogowin", "99999 1 0.5\n");
+	strategyCheck(!strategy->hasBogowin(), "a bogowin file naming a lead past its table is refused");
+	loadStrategy(strategy, dir, "bogowin", "-2147483648 1 0.5\n");
+	strategyCheck(!strategy->hasBogowin(), "a bogowin file naming a lead that would overflow the row is refused");
+
+	loadStrategy(strategy, dir, "worths", "A 1\nB 3\n");
+	strategyCheck(strategy->tileWorth(a) == 1 && strategy->tileWorth(b) == 3, "a well-formed worths file is accepted");
+	loadStrategy(strategy, dir, "worths", "? 5\n");
+	strategyCheck(strategy->tileWorth(QUACKLE_BLANK_MARK) == 5, "a worths file naming the blank is accepted");
+	loadStrategy(strategy, dir, "worths", "A 1\na 2\nB 3\n");
+	strategyCheck(strategy->tileWorth(a) == 1 && strategy->tileWorth(b) == 0, "a worths file naming a played blank stops the read");
+
+	loadStrategy(strategy, dir, "syn2", "AB 1\nBB 3\n");
+	strategyCheck(strategy->syn2(a, b) == 1 && strategy->syn2(b, b) == 3, "a well-formed syn2 file is accepted");
+	loadStrategy(strategy, dir, "syn2", "?? -1\n");
+	strategyCheck(strategy->syn2(QUACKLE_BLANK_MARK, QUACKLE_BLANK_MARK) == -1, "a syn2 file naming two blanks is accepted");
+	loadStrategy(strategy, dir, "syn2", "AB 1\naB 2\nBB 3\n");
+	strategyCheck(strategy->syn2(a, b) == 1 && strategy->syn2(b, b) == 0, "a syn2 file naming a played blank stops the read");
+
+	m_dataManager.setUserDataDirectory(realUserDataDirectory);
+	strategy->initialize(QuackleIO::Util::qstringToStdString(m_lexicon));
+	strategyCheck(strategy->hasSuperleaves(), "the real strategy files load again after all of that");
+
+	if (strategyFailures > 0)
+	{
+		UVcout << strategyFailures << " strategy file check(s) failed" << endl;
+		exit(1);
+	}
+
+	UVcout << "all strategy file checks passed" << endl;
 }
 
 namespace

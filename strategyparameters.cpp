@@ -64,9 +64,10 @@ bool StrategyParameters::loadSyn2(const string &filename)
 			continue;
 
 		LetterString letterString = QUACKLE_ALPHABET_PARAMETERS->encode(letters);
-		if (letterString.length() != 2)
+		if (letterString.length() != 2 || QUACKLE_ALPHABET_PARAMETERS->isBlankLetter(letterString[0])
+			|| QUACKLE_ALPHABET_PARAMETERS->isBlankLetter(letterString[1]))
 		{
-			UVcerr << "letter string " << letters << " can not be encoded into two letters while reading syn2" << endl;
+			UVcerr << "letter string " << letters << " can not be encoded into two rack tiles while reading syn2" << endl;
 			break;
 		}
 
@@ -106,8 +107,18 @@ bool StrategyParameters::loadBogowin(const string &filename)
 		file >> lead;
 		file >> unseen;
 		file >> wins;
+		if (file.fail())
+			break;
 
-		m_bogowin[lead + 300][unseen] = wins;
+		// The row the reader computes, in a type the file cannot overflow.
+		const long long row = (long long)lead + 300;
+		if (row < 0 || row >= m_bogowinArrayWidth || unseen < 0 || unseen >= m_bogowinArrayHeight)
+		{
+			cerr << "Refusing " << filename << ": a lead of " << lead << " with " << unseen << " tiles unseen" << endl;
+			return false;
+		}
+
+		m_bogowin[row][unseen] = wins;
 	}
 
 	file.close();
@@ -136,9 +147,9 @@ bool StrategyParameters::loadWorths(const string &filename)
 			continue;
 
 		LetterString letterString = QUACKLE_ALPHABET_PARAMETERS->encode(letters);
-		if (letterString.length() != 1)
+		if (letterString.length() != 1 || QUACKLE_ALPHABET_PARAMETERS->isBlankLetter(letterString[0]))
 		{
-			UVcerr << "letter string " << letters << " can not be encoded into one letter while reading worths" << endl;
+			UVcerr << "letter string " << letters << " can not be encoded into one rack tile while reading worths" << endl;
 			break;
 		}
 
@@ -214,26 +225,35 @@ bool StrategyParameters::loadSuperleaves(const string &filename)
 		return false;
 	}
 
-	unsigned char leavesize;
-	char leavebytes[16];
-	unsigned char intvalueint;
-	unsigned char intvaluefrac;
-	unsigned int intvalue;
-
 	while (!file.eof())
 	{
+		unsigned char leavesize;
+		char leavebytes[LetterString::maxSize];
+		unsigned char intvalueint;
+		unsigned char intvaluefrac;
+
 		file.read((char *)(&leavesize), 1);
+		if (file.eof())
+			break;
+
+		// The length prefixes the record, so a wrong one is not one bad leave:
+		// every record after it is read from the wrong offset.
+		if ((size_t)leavesize > sizeof(leavebytes))
+		{
+			cerr << "Refusing " << filename << ": a leave of " << (int)leavesize << " tiles" << endl;
+			m_superleaves.clear();
+			return false;
+		}
+
 		file.read(leavebytes, leavesize);
 		file.read((char *)(&intvaluefrac), 1);
 		file.read((char *)(&intvalueint), 1);
 		if (file.eof())
 			break;
 
-		intvalue = (unsigned int)(intvalueint) * 256 + (unsigned int)(intvaluefrac);
-		LetterString leave = LetterString(leavebytes, leavesize);
-
-		double value = (double(intvalue) / 256.0) - 128.0;
-		m_superleaves.insert(m_superleaves.end(), SuperLeavesMap::value_type(leave, value));
+		const unsigned int intvalue = (unsigned int)(intvalueint) * 256 + (unsigned int)(intvaluefrac);
+		const double value = (double(intvalue) / 256.0) - 128.0;
+		m_superleaves.insert(m_superleaves.end(), SuperLeavesMap::value_type(LetterString(leavebytes, leavesize), value));
 	}
 
 	file.close();
