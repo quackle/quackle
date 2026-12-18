@@ -445,7 +445,14 @@ string LexiconParameters::logoFileName() const
 	size_t colonPos = copyrightLine.find_last_of(':');
 	if (colonPos == string::npos)
 		return string();
-	return QUACKLE_DATAMANAGER->makeDataFilename("lexica", copyrightLine.substr(colonPos + 1), false);
+
+	// copyrights.txt sits in the lexica directory, so an installed lexicon can supply this field.
+	// Only a bare name in that directory is a logo; anything that could reach another file is not.
+	const string logo = copyrightLine.substr(colonPos + 1);
+	if (logo.empty() || logo.front() == '.' || logo.find_first_of("/\\") != string::npos)
+		return string();
+
+	return QUACKLE_DATAMANAGER->makeDataFilename("lexica", logo, false);
 }
 
 LexiconInterpreter *LexiconParameters::createInterpreter(char version) const
