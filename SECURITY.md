@@ -14,6 +14,9 @@ people:
   main surface, and the only one a user opens routinely.
 - **`.dawg` / `.gaddag` lexicons** -- shared dictionaries, often built by
   someone else. Validated at load; see `LexiconParameters`.
+- **`data/lexica/copyrights.txt`** -- the copyright line and logo filename for
+  each dictionary, so it arrives with one. Its text reaches two labels and the
+  About dialog, and its logo field names a file to load.
 
 Everything else in `data/` (alphabets, board layouts, strategy files) ships with
 the app. Treat it as trusted until somebody adds a way to point at a downloaded
@@ -35,6 +38,13 @@ overflow reaching an array index, a `resize`, or an allocation size is the first
 category. As of this writing no score, spread, or turn number in the tree
 reaches an index or an allocation size, and the only raw memory writes are in
 `fixedstring.h` and `LexiconParameters`, both bounds-checked.
+
+One category sits outside that test, because it leaves the process: Quackle
+writes files and widget text that something else interprets. A game report is
+HTML, and the browser that opens it runs whatever the report says; Qt's
+`AutoText` labels parse markup the same way. The game's own text -- a player
+name, a title, a note -- is data in both places, and letting it become markup
+there is a security bug even though nothing in Quackle's memory is touched.
 
 ## Where to fix a parser bug
 
@@ -64,6 +74,11 @@ malformed file reaches an engine assumption, ask:
 - **`GCGIO::read`** bounds every field where it enters, refuses a file that
   names no player, and refuses a line that would use a position before one
   exists.
+- **Generated markup escapes the game's own text.** The report writer escapes
+  player names into its HTML and reduces them to filename-safe characters for
+  the images it writes beside it; the sites that build rich text for a `QLabel`
+  or a `QMessageBox` escape what they interpolate. A new one of either is a
+  place for a gcg to supply markup.
 
 ## Triaging a finding
 
