@@ -18,6 +18,8 @@ PASS a #rack in a file with no plays is read
 PASS a #rack before the first play lands on it
 PASS a #rack after a play lands on the next turn
 PASS a #rack overrides an #incomplete
+PASS a blank written into a #rack as a played letter reads as a blank
+PASS a blank written into a play's rack reads as a blank
 PASS a play whose score is not a number is refused
 PASS a play whose score outgrows an int is refused
 PASS an unused-tile bonus that is not a number is refused

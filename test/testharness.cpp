@@ -1664,7 +1664,14 @@ void walkGame(const Quackle::Game &game)
 		position.board().toString();
 		position.committedMove().toString();
 		for (const auto &player : position.players())
+		{
 			(void)player.score();
+
+			// What Generator::findstaticbest does with a rack before it
+			// generates, and the only place the walk indexes by letter value.
+			char counts[QUACKLE_FIRST_LETTER + QUACKLE_MAXIMUM_ALPHABET_SIZE];
+			Quackle::String::counts(player.rack().tiles(), counts);
+		}
 		(void)position.currentPlayer().id();
 		(void)position.spread();
 	}
@@ -1744,6 +1751,10 @@ void TestHarness::gcgFiles()
 	gcgCheck(rackRead(prologue + "#rack2 BCDFGHJ\n" + play, 1, 0) == "BCDFGHJ", "a #rack before the first play lands on it");
 	gcgCheck(rackRead(prologue + play + "#rack2 BCDFGHJ\n", 1, -1) == "BCDFGHJ", "a #rack after a play lands on the next turn");
 	gcgCheck(rackRead(prologue + "#rack1 AEINRST\n#incomplete BCDFGHJ\n", 0, 0) == "AEINRST", "a #rack overrides an #incomplete");
+	gcgCheck(
+		rackRead(prologue + "#rack1 aEINRST\n", 0, 0) == "?EINRST", "a blank written into a #rack as a played letter reads as a blank");
+	gcgCheck(
+		rackRead(prologue + ">a: aEINRST 8D RETINAS +64 64\n", 0, 0) == "?EINRST", "a blank written into a play's rack reads as a blank");
 
 	gcgCheck(positionsRead(prologue + ">a: AEINRST 8D RETINAS +sixtyfour 64\n") == 0, "a play whose score is not a number is refused");
 	gcgCheck(positionsRead(prologue + ">a: AEINRST 8D RETINAS +99999999999 64\n") == 0, "a play whose score outgrows an int is refused");

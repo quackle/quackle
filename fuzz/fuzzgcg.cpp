@@ -58,7 +58,14 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 		position.board().toString();
 		position.committedMove().toString();
 		for (const auto &player : position.players())
+		{
 			(void)player.score();
+
+			// What Generator::findstaticbest does with a rack before it
+			// generates, and the only place the walk indexes by letter value.
+			char counts[QUACKLE_FIRST_LETTER + QUACKLE_MAXIMUM_ALPHABET_SIZE];
+			Quackle::String::counts(player.rack().tiles(), counts);
+		}
 		(void)position.currentPlayer().id();
 		(void)position.spread();
 	}

@@ -1916,6 +1916,8 @@ Move Generator::findstaticbest(bool canExchange)
 	best = Move::createPassMove();
 	m_moveList.clear();
 
+	// A rack's blanks are undesignated, so its letters index m_counts directly;
+	// a designated blank carries the blank offset and would index past it.
 	setupCounts(rack().tiles());
 
 	if (QUACKLE_LEXICON_PARAMETERS->hasSomething())

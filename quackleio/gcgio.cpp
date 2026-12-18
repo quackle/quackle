@@ -51,6 +51,23 @@ unsigned int maximumRackLength()
 	return (unsigned int)QUACKLE_PARAMETERS->rackSize();
 }
 
+// A rack's blanks are undesignated -- gcg spells one "?" -- and a lowercase
+// letter means a blank already played as that letter, which only a play's tiles
+// can carry. The engine counts a rack by letter value into arrays that stop at
+// the alphabet's last letter, so a designated blank in a rack would index past
+// them; read it as the blank it is.
+bool encodeGCGRack(const QString &field, Quackle::LetterString *encoded)
+{
+	if (!encodeGCGField(field, maximumRackLength(), encoded))
+		return false;
+
+	for (char &letter : *encoded)
+		if (QUACKLE_ALPHABET_PARAMETERS->isBlankLetter(letter))
+			letter = QUACKLE_BLANK_MARK;
+
+	return true;
+}
+
 // Every walk of a position goes through its current player, and a position
 // built from an empty player list has none, so a file that names no player is
 // refused before any position is made.
@@ -175,7 +192,7 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 
 				const QString rackString = strings.front();
 				Quackle::LetterString encodedRack;
-				if (!encodeGCGField(rackString, maximumRackLength(), &encodedRack))
+				if (!encodeGCGRack(rackString, &encodedRack))
 				{
 					UVcerr << "GCG error reading " << Util::qstringToString(line) << ": rack too long in #rack" << std::endl;
 					return ret;
@@ -192,7 +209,7 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 
 				const QString rackString = strings.isEmpty() ? QString() : strings.front();
 				Quackle::LetterString encodedRack;
-				if (!encodeGCGField(rackString, maximumRackLength(), &encodedRack))
+				if (!encodeGCGRack(rackString, &encodedRack))
 				{
 					UVcerr << "GCG error reading " << Util::qstringToString(line) << ": rack too long in #incomplete" << std::endl;
 					return ret;
@@ -248,7 +265,7 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 			if (rackString.startsWith("(") && rackString.endsWith(")"))
 			{
 				Quackle::LetterString bonusTiles;
-				if (!encodeGCGField(rackString.mid(1, rackString.size() - 2), maximumRackLength(), &bonusTiles))
+				if (!encodeGCGRack(rackString.mid(1, rackString.size() - 2), &bonusTiles))
 				{
 					UVcerr << "GCG error reading " << Util::qstringToString(line) << ": unused tile bonus too long" << std::endl;
 					return ret;
@@ -272,7 +289,7 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 			}
 
 			Quackle::LetterString encodedRack;
-			if (!encodeGCGField(rackString, maximumRackLength(), &encodedRack))
+			if (!encodeGCGRack(rackString, &encodedRack))
 			{
 				UVcerr << "GCG error reading " << Util::qstringToString(line) << ": rack too long" << std::endl;
 				return ret;
@@ -320,7 +337,7 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 				else
 				{
 					Quackle::LetterString encodedLetters;
-					if (!encodeGCGField(exchangedLetters, maximumRackLength(), &encodedLetters))
+					if (!encodeGCGRack(exchangedLetters, &encodedLetters))
 					{
 						UVcerr << "GCG error reading " << Util::qstringToString(line) << ": exchanged tiles too long" << std::endl;
 						return ret;
