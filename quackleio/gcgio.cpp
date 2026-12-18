@@ -221,7 +221,10 @@ Quackle::Game *GCGIO::read(QTextStream &stream, int flags)
 			{
 #if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
 				QString encoding { line.right(line.length() - 20).trimmed() };
-				stream.setCodec(QTextCodec::codecForName(encoding.toLatin1()));
+				// codecForName answers null for a name it does not know, and a
+				// null codec is not ignored: the next read dereferences it.
+				if (QTextCodec *codec = QTextCodec::codecForName(encoding.toLatin1()))
+					stream.setCodec(codec);
 #else
 				QString encodingName { line.right(line.length() - 20).trimmed() };
 				std::string encodingNameStr = encodingName.toStdString();
